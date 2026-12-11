@@ -19,8 +19,6 @@
 
 ### If you want to buy me a coffee [![alt-text](https://img.shields.io/badge/-Patreon-%23ff424d?style=for-the-badge)](https://www.patreon.com/p4535992)
 
-## NOTE: This module is under maintenance, I have no plans to update or add features. However, I will try to fix any bugs as possible. Any contribution is welcome.
-
 Gives all players the option to show a customizable cursor on demand, as well as ping any location with a custom ping!
 Hotkeys, pings, pointer, everything customizable!
 As GM you can also move your players view to your pin on demand.
@@ -64,10 +62,6 @@ Due to core FVTT limitations it is currently only possible for users allowed to 
 ![](wiki/doc/global_settings.webp)
 
 *Beware that this allows them to edit most FVTT settings. It is up to you, the GM, whether you trust your players with that much power!*
-
-~~## Important Information : Maintenance Mode
-This repository is no longer receiving active attention. In my opinion this module is complete and stable, and i'll be focusing my efforts on other modules/stuff. PR's are welcome and i'll try to investigate bugs and keep this module up to date with Foundry, when i find the time to do so.
-That said, feel free to keep suggesting features, if i find something interesting i may end up implementing it.~~
 
 # Build
 
