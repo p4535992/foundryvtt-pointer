@@ -134,11 +134,15 @@ Any issues, bugs, or feature requests are always welcome to be reported directly
 
 ## License
 
+- **Project license.** [MIT License](LICENSE).
+- **Required libWrapper module.** The manifest requires the separately installed [libWrapper module](https://github.com/ruipin/fvtt-lib-wrapper), licensed under the [GNU Lesser General Public License, version 3](https://github.com/ruipin/fvtt-lib-wrapper/blob/master/LICENSE).
+- **Foundry Virtual Tabletop.** The platform’s [End User License Agreement](https://foundryvtt.com/article/license/) includes the Limited License for Package Development.
+
+See **[Third-party notices](THIRD_PARTY_NOTICES.md)** for the upstream license references.
+
 -  The images used are from www.game-icons.net, all licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/):
 - [Pointer](https://github.com/Moerill/fvtt-pointer) ([MIT](https://github.com/Moerill/fvtt-pointer/blob/master/LICENSE))
 - [Pointer (fork farling42)](https://github.com/farling42/fvtt-pointer) ([MIT](https://github.com/farling42/fvtt-pointer/blob/master/LICENSE))
-
-This package is under an [MIT](LICENSE) and the [Foundry Virtual Tabletop Limited License Agreement for module development](https://foundryvtt.com/article/license/).
 
 ## Acknowledgements
 
