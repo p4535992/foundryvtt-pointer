@@ -63,65 +63,6 @@ Due to core FVTT limitations it is currently only possible for users allowed to 
 
 *Beware that this allows them to edit most FVTT settings. It is up to you, the GM, whether you trust your players with that much power!*
 
-# Build
-
-## Install all packages
-
-```bash
-npm install
-```
-
-### dev
-
-`dev` will let you develop you own code with hot reloading on the browser
-
-```bash
-npm run dev
-```
-
-## npm build scripts
-
-### build
-
-`build` will build and set up a symlink between `dist` and your `dataPath`.
-
-```bash
-npm run build
-```
-
-### build-watch
-
-`build-watch` will build and watch for changes, rebuilding automatically.
-
-```bash
-npm run build-watch
-```
-
-### prettier-format
-
-`prettier-format` launch the prettier plugin based on the configuration [here](./.prettierrc)
-
-```bash
-npm run-script prettier-format
-```
-
-### lint and lint:fix
-
-`lint` launch the eslint process based on the configuration [here](./.eslintrc.json)
-
-```bash
-npm run-script lint
-```
-
-`lint:fix` launch the eslint process with the fix argument
-
-```bash
-npm run-script lint:fix
-```
-
-
-## [Changelog](./CHANGELOG.md)
-
 ## Issues
 
 To report a bug or request a feature, visit the project’s [GitHub Issues page](https://github.com/p4535992/foundryvtt-pointer/issues) and search for similar issues. If you don’t find a match, select **New issue**.
