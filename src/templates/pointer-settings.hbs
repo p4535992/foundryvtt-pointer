@@ -1,0 +1,139 @@
+<div class="content-tabs">
+    <section class="tab {{ tabs.info.cssClass }}" data-group="primary" data-tab="info">
+        <h2>Pointer v2 - Important!</h2>
+        <p>
+            The Pointer module finally got a shiny new configurable settings menu! You can now create your own ping and
+            pointer designs, set your own custom hotkeys (on a per user basis) and even have different designs on a per
+            player basis! So make sure your players go and set their preferred settings as well!
+            <br />
+            To celebrate v2 the Pointer module got renamed to:
+            <em>PnP - Pings and Pointer</em>
+            !
+        </p>
+        <h2>General</h2>
+        <ul>
+            <li>
+                <a href="https://github.com/p4535992/foundryvtt-pointer/issues">Bugs? Create an issue here.</a>
+            </li>
+            <li>
+                <a href="https://github.com/p4535992/foundryvtt-pointer/blob/master/CHANGELOG.md">Changelog</a>
+            </li>
+            <li><a href="https://github.com/p4535992/foundryvtt-pointer">More Info</a></li>
+        </ul>
+    </section>
+    <section class="tab {{ tabs.general.cssClass }}" data-group="primary" data-tab="general">
+        <h2>{{pointer-t "Settings.Controls.header"}}</h2>
+        <div class="form-group">
+            <label for="pointer-pointer-button">{{pointer-t "Settings.Controls.pointer.label"}}</label>
+            <input
+                type="text"
+                id="pointer-pointer-button"
+                name="user.controls.pointer.key"
+                class="pointer-control-chooser"
+                value="{{ controls.pointer.key }}"
+            />
+            <span class="pointer-hint">
+                {{pointer-t "Settings.Controls.inputhint"}}
+                <br />
+                {{pointer-t
+        "Settings.Controls.pointer.hint"}}
+            </span>
+        </div>
+        <div class="form-group">
+            <label for="pointer-ping-button">{{pointer-t "Settings.Controls.ping.label"}}</label>
+            <input
+                type="text"
+                id="pointer-ping-button"
+                name="user.controls.ping.key"
+                class="pointer-control-chooser"
+                value="{{ controls.ping.key }}"
+                readonly
+            />
+            <span class="pointer-hint">
+                {{pointer-t "Settings.Controls.inputhint"}}
+                <br />
+                {{pointer-t
+        "Settings.Controls.ping.hint"}}
+            </span>
+        </div>
+        {{#if isGM}}
+        <div class="form-group">
+            <label>{{pointer-t "Settings.Controls.ping.force"}}</label>
+            <input
+                type="text"
+                id="pointer-ping-force-button"
+                name="user.controls.ping.force"
+                class="pointer-control-chooser"
+                value="{{ controls.ping.force }}"
+                readonly
+            />
+            <span class="pointer-hint">{{pointer-t "Settings.Controls.ping.forceHint"}}</span>
+        </div>
+        {{/if}}
+        <div class="form-checkbox-group">
+            <input
+                type="checkbox"
+                data-dtype="boolean"
+                name="user.controls.ping.pointerActive"
+                id="pointer-pointer-active"
+                {{checked
+                controls.ping.pointerActive}}
+            />
+            <label for="pointer-pointer-active">{{pointer-t "Settings.Controls.ping.pointerActive"}}</label>
+            <span class="pointer-hint">{{pointer-t "Settings.Controls.ping.pointerActiveHint"}}</span>
+        </div>
+
+        {{#if isGM}}
+        <h2>GM Settings</h2>
+        <div class="form-group">
+            <label>{{pointer-t "Settings.GM.applyToAll.label"}}</label>
+            <button type="button" class="pointer-apply-settings">
+                {{pointer-t "Settings.GM.applyToAll.button"}}
+            </button>
+            <span class="pointer-hint">{{pointer-t "Settings.GM.applyToAll.hint"}}</span>
+        </div>
+        {{/if}}
+    </section>
+    <section class="tab chooser-tab {{ tabs.chooser.cssClass }}" data-group="primary" data-tab="chooser">
+        <ul class="chooser">
+            <li class="pointer-selection header">
+                <span class="pointer-name">{{pointer-t "General.name"}}</span>
+                <label class="chooser-checkbox">
+                    {{pointer-t "General.pointer"}}
+                </label>
+                <label class="chooser-checkbox">
+                    {{pointer-t "General.ping"}}
+                </label>
+                {{#if canConfigure}}
+                <a class="delete-pointer"></a>
+                {{/if}}
+            </li>
+            {{#each collection}}
+            <li class="pointer-selection" data-pointer-id="{{ this.id }}">
+                <a class="pointer-name">{{ this.name }}</a>
+                <label class="chooser-checkbox">
+                    <input type="checkbox" {{checked this.selectedAsPointer}} name="selectedAsPointer" />
+                    <a class="pointer-selected-as-pointer"></a>
+                </label>
+                <label class="chooser-checkbox">
+                    <input type="checkbox" {{checked this.selectedAsPing}} name="selectedAsPing" />
+                    <a class="pointer-selected-as-ping"></a>
+                </label>
+                {{#if @root.canConfigure}}
+                <a class="delete-pointer" title="{{pointer-t &quot;General.delete&quot;}}"></a>
+                {{/if}}
+            </li>
+            {{/each}}
+            {{#if canConfigure}}
+            <li class="pointer-selection">
+                <a class="add-pointer">
+                    {{pointer-t "Settings.Chooser.addPointer"}}
+                </a>
+            </li>
+            {{/if}}
+        </ul>
+        <section class="designer">
+            {{> (lookup this "designerTemplate")}}
+        </section>
+    </section>
+</div>

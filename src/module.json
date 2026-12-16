@@ -1,114 +1,75 @@
 {
-    "id": "pointer",
-    "title": "PnP - Pointer and Pings!",
-    "description": "Gives all players the option to show a customizable cursor on demand, as well as ping any location with a custom ping!<br>Hotkeys, pings, pointer, everything customizable!<br>As GM you can also move your players view to your pin on demand.",
-    "version": "14.0.0",
-    "authors": [
-        {
-            "name": "Moerill",
-            "url": "https://github.com/moerill"
-        },
-        {
-            "name": "farling42",
-            "url": "https://github.com/farling42/"
-        },
-        {
-            "name": "p4535992",
-            "url": "https://github.com/p4535992",
-            "discord": "",
-            "twitter": "",
-            "patreon": "",
-            "github": "p4535992",
-            "ko-fi": "",
-            "reddit": "",
-            "email": ""
-        },
-        {
-            "name": "samulopez",
-            "url": "https://github.com/samulopez"
-        },
-        {
-            "name": "Shr1mps",
-            "url": "https://github.com/Shr1mps"
-        }
-    ],
-    "socket": true,
-    "media": [
-        {
-            "type": "icon",
-            "location": ""
-        },
-        {
-            "type": "cover",
-            "location": ""
-        },
-        {
-            "type": "screenshot",
-            "location": ""
-        }
-    ],
-    "languages": [
-        {
-            "lang": "en",
-            "name": "English",
-            "path": "languages/en.json"
-        },
-        {
-            "lang": "es",
-            "name": "Español",
-            "path": "languages/es.json"
-        },
-        {
-            "lang": "de",
-            "name": "Deutsch",
-            "path": "languages/de.json"
-        },
-        {
-            "lang": "ja",
-            "name": "日本語",
-            "path": "languages/ja.json"
-        }
-    ],
-    "scripts": [
-        "greensock/dist/gsap.min.js",
-        "greensock/dist/PixiPlugin.min.js",
-        "greensock/dist/ScrollToPlugin.min.js",
-        "greensock/dist/SplitText.min.js"
-    ],
-    "esmodules": [
-        "module.js"
-    ],
-    "styles": [
-        "styles/pointer.css"
-    ],
-    "packs": [],
-    "url": "https://github.com/p4535992/foundryvtt-pointer",
-    "manifest": "https://github.com/p4535992/foundryvtt-pointer/releases/download/14.0.0/module.json",
-    "download": "https://github.com/p4535992/foundryvtt-pointer/releases/download/14.0.0/module.zip",
-    "readme": "https://github.com/p4535992/foundryvtt-pointer/blob/master/README.md",
-    "changelog": "https://github.com/p4535992/foundryvtt-pointer/blob/master/CHANGELOG.md",
-    "bugs": "https://github.com/p4535992/foundryvtt-pointer/issues",
-    "compatibility": {
-        "minimum": 14,
-        "verified": 14,
-        "maximum": 14
+  "id": "pointer",
+  "title": "PnP - Pointer and Pings!",
+  "description": "Gives all players the option to show a customizable cursor on demand, as well as ping any location with a custom ping.",
+  "version": "14.0.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14",
+    "maximum": "14"
+  },
+  "authors": [
+    {
+      "name": "Moerill",
+      "url": "https://github.com/moerill"
     },
-    "relationships": {
-        "systems": [],
-        "requires": [
-            {
-                "id": "lib-wrapper",
-                "type": "module",
-                "manifest": "https://github.com/ruipin/fvtt-lib-wrapper/releases/latest/download/module.json",
-                "compatibility": {}
-            },
-            {
-                "id": "socketlib",
-                "type": "module",
-                "manifest": "https://raw.githubusercontent.com/manuelVo/foundryvtt-socketlib/develop/module.json",
-                "compatibility": {}
-            }
-        ],
-        "conflicts": []
+    {
+      "name": "farling42",
+      "url": "https://github.com/farling42/"
+    },
+    {
+      "name": "p4535992",
+      "url": "https://github.com/p4535992"
+    },
+    {
+      "name": "samulopez",
+      "url": "https://github.com/samulopez"
+    },
+    {
+      "name": "Shr1mps",
+      "url": "https://github.com/Shr1mps"
     }
+  ],
+  "esmodules": ["module.js"],
+  "scripts": [],
+  "styles": ["styles/module.css"],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    },
+    {
+      "lang": "es",
+      "name": "Español",
+      "path": "lang/es.json"
+    },
+    {
+      "lang": "de",
+      "name": "Deutsch",
+      "path": "lang/de.json"
+    },
+    {
+      "lang": "ja",
+      "name": "日本語",
+      "path": "lang/ja.json"
+    }
+  ],
+  "packs": [],
+  "packFolders": [],
+  "persistentStorage": false,
+  "relationships": {
+    "systems": [],
+    "requires": []
+  },
+  "socket": true,
+  "library": false,
+  "url": "https://github.com/p4535992/foundryvtt-pointer",
+  "manifest": "https://github.com/p4535992/foundryvtt-pointer/releases/latest/download/module.json",
+  "download": "https://github.com/p4535992/foundryvtt-pointer/releases/download/14.0.0/module.zip",
+  "license": "https://github.com/p4535992/foundryvtt-pointer/blob/master/LICENSE",
+  "readme": "https://github.com/p4535992/foundryvtt-pointer/blob/master/README.md",
+  "bugs": "https://github.com/p4535992/foundryvtt-pointer/issues",
+  "changelog": "https://github.com/p4535992/foundryvtt-pointer/releases",
+  "media": []
 }

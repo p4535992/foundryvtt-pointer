@@ -1,99 +1,122 @@
-import CONSTANTS from "./constants.js";
-import Logger from "./lib/Logger.js";
-import { PointerSettingsMenu } from "./settings/settings-menu.js";
-export const registerSettings = function () {
-    game.settings.register(CONSTANTS.MODULE_ID, "default", {
-        name: "Activate placeables changes.",
-        hint: "Changes some behaviours of placeables, like preview snapping to grid. Reload for all connected clients is required for this to take effect if changed!",
-        scope: "world",
-        config: false,
-        default: PointerSettingsMenu.defaultSettings,
-        type: Object,
-    });
+/**
+ * Manage client diagnostics, pointer designs and configuration.
+ * @module
+ */
 
-    game.settings.registerMenu(CONSTANTS.MODULE_ID, "design-studio", {
-        name: game.i18n.localize("POINTER.Settings.Name"),
-        label: game.i18n.localize("POINTER.Settings.Button"),
-        icon: "fas fa-paint-roller",
-        type: PointerSettingsMenu,
-        restricted: false,
-    });
+import { PointerSettingsMenu } from "./applications/pointer-settings.js";
+import { MODULE_ID, translationKey } from "./constants.js";
+import { configureLogging } from "./logger.js";
+import { DEFAULT_COLLECTION } from "./pointer-defaults.js";
+import { registerResetMenu } from "./settings-reset.js";
 
-    game.settings.register(CONSTANTS.MODULE_ID, "collection", {
-        name: "Collection of all pings and pointers",
-        config: false,
-        restricted: false,
-        scope: "world",
-        type: Object,
-        default: PointerSettingsMenu.defaultCollection,
-        onChange: (data) => {
-            canvas.controls.pointer.updateAll();
-        },
-    });
+/** Module-scoped settings keys. */
+export const SETTING_KEYS = Object.freeze({
+  debug: "debug",
+  collection: "collection",
+});
 
-    // game.settings.register(CONSTANTS.MODULE_ID, 'version', {
-    // 	name: "Pointer Version",
-    // 	scope: "world",
-    // 	config: false,
-    // 	default: "0",
-    // 	type: String
-    // });
-    // if (game.user.isGM) {
-    // 	const version = game.settings.get(CONSTANTS.MODULE_ID, 'version');
-    // 	// only do this once after upgrading to 2.0.0
-    // 	if (foundry.utils.isNewerVersion("2.0.0", version)) {
-    // 		new (PointerSettingsMenu)().render(true);
-    // 	}
-    // 	// Update version to newest mod version - every time
-    // 	if (foundry.utils.isNewerVersion(game.modules.get(CONSTANTS.MODULE_ID).version, version)) {
-    // 		game.settings.set(CONSTANTS.MODULE_ID, 'version', game.modules.get(CONSTANTS.MODULE_ID).version);
-    // 	}
-    // }
+/**
+ * Read the issue tracker from the installed module's manifest.
+ * @returns {string | null}
+ */
+export function getIssueTrackerUrl() {
+  const url = URL.parse(game.modules.get(MODULE_ID)?.bugs ?? "");
+  return url?.protocol === "https:" || url?.protocol === "http:" ? url.href : null;
+}
 
-    // ========================================================================
-    game.settings.register(CONSTANTS.MODULE_ID, "debug", {
-        name: `${CONSTANTS.MODULE_ID}.setting.debug.name`,
-        hint: `${CONSTANTS.MODULE_ID}.setting.debug.hint`,
-        scope: "client",
-        config: true,
-        default: false,
-        type: Boolean,
-    });
-};
-class ResetSettingsDialog extends FormApplication {
-    constructor(...args) {
-        super(...args);
+/**
+ * Add a read-only link beside this module's registered settings.
+ * @param {unknown} _app
+ * @param {HTMLElement} element
+ * @returns {void}
+ */
+function addIssueTrackerLink(_app, element) {
+  const settings =
+    element.querySelector(`[name="${MODULE_ID}.${SETTING_KEYS.debug}"]`)?.closest(".form-group")?.parentElement ??
+    element.querySelector(`.tab[data-tab="${MODULE_ID}"]`);
+  if (!settings || settings.querySelector(`[id="${MODULE_ID}-issue-tracker"]`)) return;
 
-        return new Dialog({
-            title: game.i18n.localize(`${CONSTANTS.MODULE_ID}.dialogs.resetsettings.title`),
-            content:
-                '<p style="margin-bottom:1rem;">' +
-                game.i18n.localize(`${CONSTANTS.MODULE_ID}.dialogs.resetsettings.content`) +
-                "</p>",
-            buttons: {
-                confirm: {
-                    icon: '<i class="fas fa-check"></i>',
-                    label: game.i18n.localize(`${CONSTANTS.MODULE_ID}.dialogs.resetsettings.confirm`),
-                    callback: async () => {
-                        const worldSettings = game.settings.storage
-                            ?.get("world")
-                            ?.filter((setting) => setting.key.startsWith(`${CONSTANTS.MODULE_ID}.`));
-                        for (let setting of worldSettings) {
-                            Logger.log(`Reset setting '${setting.key}'`);
-                            await setting.delete();
-                        }
-                        //window.location.reload();
-                    },
-                },
-                cancel: {
-                    icon: '<i class="fas fa-times"></i>',
-                    label: game.i18n.localize(`${CONSTANTS.MODULE_ID}.dialogs.resetsettings.cancel`),
-                },
-            },
-            default: "cancel",
-        });
-    }
-    async _updateObject(event, formData) {
-        // do nothing
-    }
+  const href = getIssueTrackerUrl();
+  if (!href) return;
+
+  const link = document.createElement("a");
+  link.href = href;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = game.i18n.localize(translationKey("Settings.ReportIssue"));
+
+  const row = document.createElement("div");
+  row.id = `${MODULE_ID}-issue-tracker`;
+  row.className = "form-group";
+  row.append(link);
+  settings.append(row);
+}
+
+/**
+ * Register the world design collection, the design studio and the client debug setting.
+ * @returns {void}
+ */
+export function registerSettings() {
+  game.settings.register(MODULE_ID, SETTING_KEYS.collection, {
+    name: translationKey("Settings.Collection.Name"),
+    hint: translationKey("Settings.Collection.Hint"),
+    config: false,
+    restricted: false,
+    scope: "world",
+    type: Object,
+    default: DEFAULT_COLLECTION,
+    onChange: () => canvas.controls?.pointer?.updateAll(),
+  });
+
+  game.settings.registerMenu(MODULE_ID, "design-studio", {
+    name: translationKey("Settings.Name"),
+    label: translationKey("Settings.Button"),
+    icon: "fas fa-paint-roller",
+    type: PointerSettingsMenu,
+    restricted: false,
+  });
+
+  game.settings.register(MODULE_ID, SETTING_KEYS.debug, {
+    name: translationKey("Settings.Debug.Name"),
+    hint: translationKey("Settings.Debug.Hint"),
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: false,
+    /**
+     * Update the client logger after a settings change.
+     * @param {boolean} debug
+     * @returns {void}
+     */
+    onChange: (debug) => configureLogging({ debug }),
+  });
+  registerResetMenu();
+  Hooks.on("renderSettingsConfig", addIssueTrackerLink);
+}
+
+/**
+ * Apply the saved logging preference during setup.
+ * @returns {void}
+ */
+export function initializeSettings() {
+  // Stored settings become readable during setup, after registration in init.
+  configureLogging({ debug: game.settings.get(MODULE_ID, SETTING_KEYS.debug) });
+}
+
+/**
+ * Read this client's debug setting.
+ * @returns {boolean}
+ */
+export function getDebugEnabled() {
+  return game.settings.get(MODULE_ID, SETTING_KEYS.debug);
+}
+
+/**
+ * Persist the client's debug preference.
+ * @param {boolean} enabled
+ * @returns {Promise<boolean>}
+ */
+export async function setDebugEnabled(enabled) {
+  if (typeof enabled !== "boolean") throw new TypeError("The debug setting must be a boolean.");
+  return game.settings.set(MODULE_ID, SETTING_KEYS.debug, enabled);
 }

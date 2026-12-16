@@ -1,16 +1,24 @@
+/**
+ * Bind the configured pointer and ping controls to the browser window.
+ * @module
+ */
+
+import { FLAGS, MODULE_ID } from "./constants.js";
+import { logger } from "./logger.js";
+import { mergeSettings } from "./pointer-defaults.js";
+
 let controls;
 let pointerManager;
-import CONSTANTS from "./constants.js";
-import Logger from "./lib/Logger.js";
-import { PointerSettingsMenu } from "./settings/settings-menu.js";
 
-export default function init(manager) {
+/**
+ * Install the configured controls for the current user.
+ * @param {object} [manager]
+ * @returns {void}
+ */
+export function initializeControls(manager) {
   if (manager) pointerManager = manager;
-  Logger.debug("Pointer Initializing controls");
-  const settings = foundry.utils.mergeObject(
-    PointerSettingsMenu.defaultSettings.controls,
-    game.user.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.SETTINGS)?.controls,
-  );
+  logger.debug("Pointer Initializing controls");
+  const settings = mergeSettings(game.user.getFlag(MODULE_ID, FLAGS.settings)).controls;
   removeListeners();
 
   setUpControls(settings);
@@ -19,7 +27,9 @@ export default function init(manager) {
 }
 
 /**
- * The original version of this function was removed in Foundry VTT v9.
+ * Read the key or mouse button represented by a keyboard event.
+ * @param {KeyboardEvent} event
+ * @returns {string}
  */
 export function getKey(event) {
   if (event.code === "Space") return event.code;
@@ -30,6 +40,11 @@ export function getKey(event) {
   return event.key;
 }
 
+/**
+ * Translate the stored control strings into listener configuration.
+ * @param {object} settings
+ * @returns {void}
+ */
 function setUpControls(settings) {
   controls = { pointer: {}, ping: {}, force: {} };
 
@@ -70,6 +85,10 @@ function setUpControls(settings) {
   }
 }
 
+/**
+ * Remove the listeners installed for the previous control configuration.
+ * @returns {void}
+ */
 function removeListeners() {
   if (!controls) return;
   if (controls.pointer.event === "key") {
@@ -95,6 +114,10 @@ function removeListeners() {
   }
 }
 
+/**
+ * Install the listeners for the current control configuration.
+ * @returns {void}
+ */
 function addListeners() {
   if (controls.pointer.event === "key") {
     window.addEventListener(`${controls.pointer.event}down`, onPointerDown);
@@ -119,16 +142,19 @@ function addListeners() {
   }
 }
 
+/**
+ * Check whether an event matches the configured control.
+ * @param {KeyboardEvent | MouseEvent} ev
+ * @param {object} obj
+ * @returns {boolean}
+ */
 function checkKey(ev, obj) {
   if (ev.target !== document.body && ev.target !== canvas.app.view) return false;
-  // if (document.activeElement !== document.body) return false;
 
   const key = getKey(ev);
   if (key) {
     if (key?.toUpperCase() !== obj.key?.toUpperCase()) return false;
   } else {
-    // else pointer event, which always has the correct key
-
     if (ev.button !== obj.button) return false;
   }
 
@@ -140,6 +166,11 @@ function checkKey(ev, obj) {
   return true;
 }
 
+/**
+ * Start the pointer when its control is pressed.
+ * @param {KeyboardEvent} ev
+ * @returns {void}
+ */
 function onPointerDown(ev) {
   if (ev.repeat) {
     return;
@@ -147,30 +178,37 @@ function onPointerDown(ev) {
   if (!checkKey(ev, controls.pointer) || controls.pointer.active || !pointerManager) {
     return;
   }
-  Logger.debug("Pointer Key down", ev);
+  logger.debug("Pointer Key down", ev);
   controls.pointer.active = true;
   pointerManager.start();
 }
 
+/**
+ * Stop the pointer when its control is released.
+ * @param {KeyboardEvent} ev
+ * @returns {void}
+ */
 function onPointerUp(ev) {
-  // Be a bit more liberal here.
-  // since the checkKey method doesn't work as good for key up events
+  // Be a bit more liberal here, since checkKey does not work as well for key up events.
   if (ev.key && ev.key.toUpperCase() !== controls.pointer.key.toUpperCase()) {
     return;
-  }
-  // handle mouse interaction differently.. again, so when both are bound to mouse, the pointer does not get deactivated
-  else if (ev.button && !checkKey(ev, controls.pointer)) {
+  } else if (ev.button && !checkKey(ev, controls.pointer)) {
     return;
   }
   if (!pointerManager) {
-    Logger.debug("Pointer controls not available, cannot stop pointer");
+    logger.debug("Pointer controls not available, cannot stop pointer");
     return;
   }
-  Logger.debug("Pointer Key up", ev);
+  logger.debug("Pointer Key up", ev);
   controls.pointer.active = false;
   pointerManager.stop();
 }
 
+/**
+ * Create a ping when its control is pressed.
+ * @param {KeyboardEvent} ev
+ * @returns {void}
+ */
 function onPing(ev) {
   if (controls.ping.pointerActive && !controls.pointer.active) {
     return;
@@ -178,10 +216,15 @@ function onPing(ev) {
   if (!checkKey(ev, controls.ping)) {
     return;
   }
-  Logger.debug("Pointer on Ping", ev);
+  logger.debug("Pointer on Ping", ev);
   if (pointerManager) pointerManager.ping();
 }
 
+/**
+ * Create a ping that moves every player's view.
+ * @param {KeyboardEvent} ev
+ * @returns {void}
+ */
 function onForcePing(ev) {
   if (controls.ping.pointerActive && !controls.pointer.active) {
     return;
@@ -189,6 +232,6 @@ function onForcePing(ev) {
   if (!checkKey(ev, controls.force)) {
     return;
   }
-  Logger.debug("Pointer on Force Ping", ev);
+  logger.debug("Pointer on Force Ping", ev);
   if (pointerManager) pointerManager.ping({ force: true });
 }

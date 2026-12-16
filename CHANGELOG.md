@@ -1,125 +1,146 @@
-### 14.0.0 (BETA)
+# Changelog
 
-- Update manifest json
+Notable changes to this module are recorded here. Entries are curated by maintainers, following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Changed
+
+- Rebuilt the project on the JavaScript and Vite module template: `src/` now holds the manifest, entry point, translations, styles, templates, assets and scripts, while `build/` holds the development, packaging and release commands.
+- Moved translations to `src/lang/` with the `__MODULE_ID__` source root, so the build injects the module id without rewriting translated text.
+- Replaced the legacy ESLint, Prettier and EditorConfig setup with the template's flat ESLint configuration, shared formatting rules and `.githooks` pre-commit hook.
+- Replaced the Vitest suite with the Node.js built-in test runner.
+- Documented configuration, development, runtime, releasing and verification in `wiki/`.
+
+### Added
+
+- A public module API at `game.modules.get("pointer").api` with readiness, status, settings access and a native Foundry query service.
+- A client debug setting, a settings reset menu and an issue-tracker link in Foundry's settings.
+- Optional libWrapper integration with the attributed fallback shim.
+
+### Removed
+
+- The unused Svelte, TyphonJS, Font Awesome, Moment and Rollup build dependencies, the legacy `utils/` scripts and the Gulp backup directory.
+
+## [14.0.0] - 2026-12-16
+
+### Added
+
+- Foundry VTT 14 compatibility for the pointer, ping and force-ping controls.
+- A design studio that creates, edits and deletes pointer and ping designs with image or video sources, scale, angle, offset, tint and animations.
+- Per-user control and design preferences, with a GM action that applies the GM's settings to every user.
+- A world design collection shared by every user.
+
+### Changed
+
+- The settings window uses Foundry's ApplicationV2 with Handlebars templates.
+- Pointer and ping state is synchronized over the module's namespaced socket channel.
+
+### Fixed
+
+- The pointer container is recreated after every canvas replacement instead of keeping destroyed children.
+
+## Earlier releases
 
 ### 13.2.6
 
-- Fix https://github.com/p4535992/foundryvtt-pointer/issues/13
+- Fixed the pointer container lookup reported in issue 13.
 
 ### 13.2.5
 
-- Fix https://github.com/p4535992/foundryvtt-pointer/issues/9#issuecomment-3627222507 ty to @samulopez and the PR https://github.com/p4535992/foundryvtt-pointer/pull/12
+- Fixed the ping position reported in issue 9, thanks to samulopez and pull request 12.
 
 ### 13.2.4
 
-- Fix https://github.com/p4535992/foundryvtt-pointer/issues/9 ty to @samulopez and the PR https://github.com/p4535992/foundryvtt-pointer/pull/11
+- Fixed the pointer position reported in issue 9, thanks to samulopez and pull request 11.
 
 ### 13.2.1-2-3
 
-- Update manifest json with languages
+- Updated the manifest with the available languages.
 
 ### 13.2.0
 
-- **Compatibility**: Full support for Foundry VTT v13.
-- **Refactor**: Core logic moved to `PointerManager` for better maintainability and SOLID compliance.
-- **Tech Debt**: Removed all jQuery usage from Settings menu, replaced with native DOM API.
-- **Testing**: Added Unit Tests using Vitest.
-- **Authors**: Added Shr1mps to authors list.
+- Added full Foundry VTT 13 support.
+- Moved the core logic into `PointerManager`.
+- Removed jQuery from the settings menu in favor of the native DOM API.
+- Added unit tests with Vitest.
+- Added Shr1mps to the authors list.
 
 ### 13.1.0
 
-- Big update for v13 , ty very much to @samulopez for the PR https://github.com/p4535992/foundryvtt-pointer/pull/7
+- Updated the module for Foundry VTT 13, thanks to samulopez and pull request 7.
 
-### 13.0.0 (BETA)
+### 13.0.0 and 12.0.0 (BETA)
 
-- Update manifest for v13
-
-### 12.0.0 (BETA)
-
-- Just update the module json
+- Updated the manifest for Foundry VTT 13 and 12.
 
 ### 2.6.2 (BETA)
 
-- Update manifest for v12 and some little bug fix ty to @farling42
+- Updated the manifest for Foundry VTT 12 and fixed small issues, thanks to farling42.
 
-### v2.6.1 (BETA)
+### 2.6.1 (BETA)
 
-- Sync with fork from jravolio: https://github.com/Moerill/fvtt-pointer/compare/master...jravolio:fvtt-pointer:master
-- Add debug settings and logger utility
+- Synchronized with the jravolio fork and added the debug setting and logger utility.
 
-### v2.6.0 (BETA)
+### 2.6.0 (BETA)
 
-- New maintainer and new structure of the module
+- New maintainer and new module structure.
 
-### v2.5.0
+### 2.5.0
 
-- Merge fix for Foundry V11 (from @Thorarin)
-- Merge japanese translations (from @BrotherSharper)
+- Merged the Foundry VTT 11 fix from Thorarin and the Japanese translation from Brother Sharp.
 
-### v2.4.1
+### 2.4.1
 
-- Animations fixed thanks to github user @DavidAremaCarretero !
+- Fixed the animations, thanks to DavidAremaCarretero.
 
-### v2.4
+### 2.4
 
-- Added FVTT v10 compatibility thanks to github user @xdy!
+- Added Foundry VTT 10 compatibility, thanks to xdy.
 
-### v2.3.4
+### 2.3.4
 
-- Now working with FVTT v9. Huge thanks to GitHub User @spaceotter for providing this fix!
-- German Translation thanks to GitHub User @BlueSkyBlackBird!
+- Added Foundry VTT 9 support, thanks to spaceotter, and the German translation, thanks to BlueSkyBlackBird.
 
-### v2.3.3
+### 2.3.3
 
-- Now supports the [Bug Reporter module](https://www.foundryvtt-hub.com/package/bug-reporter/)!
-- Added cover and icon for Manifest+
+- Added support for the Bug Reporter module and the Manifest+ cover and icon.
 
-### v2.3.2
+### 2.3.2
 
-**All updates starting now will only be available for FVTT versions >0.8.1**
+- Removed deprecated attribute usage for Foundry 0.8.x.
 
-- _0.8.x FIX_ removed deprecated attribute usage.
+### 2.3.1
 
-### v2.3.1
+- Fixed small key-checking issues and the asynchronous pointer update.
+- Used `Timeline.kill()` instead of `Timeline.clear()` for proper timeline removal.
 
-- _FIX_ some small issue when checking keys
-- _FIX_ changed the update Pointer update method to be async, as i initially intended it to be..
-- _FIX_ now using `Timeline.kill()` instead of `Timeline.clear()`, for proper timeline removal
+### 2.3.0
 
-### v2.3.0
+- Fixed the apply-to-all button visibility for non-GM users and the pointer and ping checkbox selection.
+- Made the settings menu styling more flexible across themes.
 
-- _FIX_ Apply settings to all player buttons being shown to non GM users.
-- _FIX_ Some issues when selecting the pointer/ping checkboxes.
-- Some styling changes for the settings menu to make it more flexible (i hope) regarding different themes. (At least wfrp is now compatible :rolling_eyes: )
+### 2.2.0
 
-### v2.2.0
+- Added the Spanish localization, thanks to lozalojo.
 
-- Added spanish localization, thanks to Github User @lozalojo!
+### 2.1.2
 
-### v2.1.2
+- Used the new gsap distribution path again.
 
-- _FIX_ using the new gsap dist path again, now that it has returned.
+### 2.1.1
 
-### v2.1.1
+- Fixed the links in the settings menu.
 
-- _FIX_ links in the settings menu
+### 2.1.0
 
-### v2.1.0
+- Added Grape Juice isometric module compatibility and a cleaner cursor position lookup.
 
-- grape juices isometric module compatibility!
-  - This also resulted in a bit smarter and cleaner way to get the cursor position, yay!
+### 2.0.1
 
-### v2.0.1
+- Fixed the GSAP timeline not being cleared on scene change.
+- Used relative paths to import the gsap library, so Foundry installations with route prefixes work.
 
-- Fix the GSAP Timeline not being cleared on scene change, resulting in endless amount of errors.
-- Now using relative paths to import the gsap library, to allow for foundry instances using route prefixes.
+### 2.0.0
 
-### v2.0.0
-
-- Almost everything build from the ground up for a more flexible and good looking experience!
-- New Settings menu
-  - custom hotkeys (per player)
-  - ping and pointer design studio
-  - custom pings and pointer on a per player basis
-- Pings on top of tokens or other entities is now possible
-- Switched to GitHub, like most of my other modules
+- Rebuilt the module for a more flexible and better looking experience, including the new settings menu.

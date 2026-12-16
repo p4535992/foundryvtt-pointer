@@ -1,104 +1,128 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { PointerManager } from '../src/scripts/pointer-manager.js';
+/**
+ * Exercise the pointer transport, controls and canvas hooks.
+ * @module
+ */
 
-// Mock globals
-global.game = {
-    socket: {
-        on: vi.fn(),
-        emit: vi.fn(),
+import assert from "node:assert/strict";
+import test from "node:test";
+
+const socketHandlers = new Map();
+const emitted = [];
+const hooks = new Map();
+const pointerCalls = [];
+
+globalThis.PIXI = { Container: class {} };
+globalThis.window = { addEventListener() {}, removeEventListener() {} };
+globalThis.game = {
+  socket: {
+    on: (name, handler) => socketHandlers.set(name, handler),
+    emit: (...args) => emitted.push(args),
+  },
+  user: { id: "user-1" },
+  users: [],
+};
+globalThis.Hooks = { on: (name, handler) => hooks.set(name, handler) };
+globalThis.canvas = {
+  scene: { id: "scene-1" },
+  stage: { scale: { x: 1 } },
+  controls: {
+    addChild: (child) => child,
+    pointer: {
+      destroy: () => pointerCalls.push(["destroy"]),
+      hidePointer: (id) => pointerCalls.push(["hidePointer", id]),
+      movePointer: (id, position) => pointerCalls.push(["movePointer", id, position]),
+      ping: (options) => pointerCalls.push(["ping", options]),
+      getMouseWorldCoord: () => ({ x: 100, y: 100 }),
+      updatePointerPosition: (id, position) => pointerCalls.push(["updatePointerPosition", id, position]),
+      showPointer: (id) => pointerCalls.push(["showPointer", id]),
+      updateUserColor: (user) => pointerCalls.push(["updateUserColor", user.id]),
+      update: (user) => pointerCalls.push(["update", user.id]),
     },
-    user: {
-        id: 'user-1',
-    },
-    users: [],
+  },
+  animatePan: (options) => pointerCalls.push(["animatePan", options]),
 };
 
-global.Hooks = {
-    on: vi.fn(),
-};
+const { MODULE_ID } = await import("../src/scripts/constants.js");
+const { PointerManager } = await import("../src/scripts/pointer-manager.js");
 
-global.canvas = {
-    scene: {
-        id: 'scene-1',
-    },
-    stage: {
-        scale: { x: 1 },
-    },
-    controls: {
-        addChild: vi.fn(),
-        pointer: {
-            destroy: vi.fn(),
-            hidePointer: vi.fn(),
-            movePointer: vi.fn(),
-            ping: vi.fn(),
-            getMouseWorldCoord: vi.fn(() => ({ x: 100, y: 100 })),
-            updatePointerPosition: vi.fn(),
-            showPointer: vi.fn(),
-        },
-    },
-    animatePan: vi.fn(),
-};
+/**
+ * Reset the recorded calls before each test.
+ * @returns {void}
+ */
+function resetCalls() {
+  emitted.length = 0;
+  pointerCalls.length = 0;
+}
 
-// Mock PointerContainer
-vi.mock('../src/scripts/pixi/container.js', () => {
-    return {
-        PointerContainer: class {
-            constructor() {}
-        }
-    };
+test("registers the module socket channel and the canvas hook", () => {
+  resetCalls();
+  const manager = new PointerManager();
+  manager.registerHooks();
+
+  assert.equal(typeof socketHandlers.get(`module.${MODULE_ID}`), "function");
+  assert.equal(typeof hooks.get("canvasReady"), "function");
 });
 
-describe('PointerManager', () => {
-    let manager;
+test("applies remote pointer, ping and stop messages", () => {
+  resetCalls();
+  const manager = new PointerManager();
+  manager.registerHooks();
+  const handler = socketHandlers.get(`module.${MODULE_ID}`);
 
-    beforeEach(() => {
-        vi.clearAllMocks();
-        manager = new PointerManager();
-    });
+  handler({ type: "pointer", senderId: "user-2", position: { x: 50, y: 50 }, sceneId: "scene-1" });
+  assert.deepEqual(pointerCalls.at(-1), ["movePointer", "user-2", { x: 50, y: 50 }]);
 
-    it('should register hooks on init', () => {
-        const instance = PointerManager.init();
-        expect(game.socket.on).toHaveBeenCalledWith('module.pointer', expect.any(Function));
-        expect(Hooks.on).toHaveBeenCalledWith('canvasReady', expect.any(Function));
-    });
+  handler({ type: "ping", senderId: "user-2", position: { x: 200, y: 200 }, sceneId: "scene-1" });
+  assert.equal(
+    pointerCalls.some(([name]) => name === "ping"),
+    true,
+  );
+  assert.deepEqual(pointerCalls.at(-1), ["animatePan", { x: 200, y: 200, scale: undefined }]);
 
-    it('should handle socket events', () => {
-        manager.registerHooks();
-        const socketHandler = game.socket.on.mock.calls[0][1]; // Get the bound handler
+  handler({ stop: true, senderId: "user-2" });
+  assert.deepEqual(pointerCalls.at(-1), ["hidePointer", "user-2"]);
+});
 
-        // Test 'pointer' type
-        socketHandler({ type: 'pointer', senderId: 'user-2', position: { x: 50, y: 50 }, sceneId: 'scene-1' });
-        expect(canvas.controls.pointer.movePointer).toHaveBeenCalledWith('user-2', { x: 50, y: 50 });
+test("ignores messages from another scene", () => {
+  resetCalls();
+  const manager = new PointerManager();
+  manager.registerHooks();
+  const handler = socketHandlers.get(`module.${MODULE_ID}`);
 
-        // Test 'ping' type
-        socketHandler({ type: 'ping', senderId: 'user-2', position: { x: 200, y: 200 }, sceneId: 'scene-1' });
-        expect(canvas.controls.pointer.ping).toHaveBeenCalled();
+  handler({ type: "pointer", senderId: "user-2", position: { x: 1, y: 1 }, sceneId: "other-scene" });
+  assert.deepEqual(pointerCalls, []);
+});
 
-        // Test 'stop'
-        socketHandler({ stop: true, senderId: 'user-2' });
-        expect(canvas.controls.pointer.hidePointer).toHaveBeenCalledWith('user-2');
-    });
+test("shows a ping locally and broadcasts it", () => {
+  resetCalls();
+  const manager = new PointerManager();
+  manager.ping({ position: { x: 300, y: 300 }, force: true });
 
-    it('should emit socket event on ping', () => {
-        manager.ping({ position: { x: 300, y: 300 }, force: true });
-        expect(game.socket.emit).toHaveBeenCalledWith('module.pointer', expect.objectContaining({
-            type: 'ping',
-            senderId: 'user-1',
-            position: { x: 300, y: 300 },
-            force: true
-        }));
-        expect(canvas.animatePan).toHaveBeenCalled();
-    });
+  assert.equal(
+    pointerCalls.some(([name]) => name === "ping"),
+    true,
+  );
+  assert.deepEqual(pointerCalls.at(-1), ["animatePan", { x: 300, y: 300, scale: 1 }]);
+  assert.deepEqual(emitted.at(-1), [
+    `module.${MODULE_ID}`,
+    {
+      senderId: "user-1",
+      position: { x: 300, y: 300 },
+      sceneId: "scene-1",
+      type: "ping",
+      force: true,
+      scale: 1,
+    },
+  ]);
+});
 
-    it('should start and stop tracking', () => {
-        manager.start();
-        expect(canvas.controls.pointer.showPointer).toHaveBeenCalledWith('user-1');
+test("starts and stops the local pointer", () => {
+  resetCalls();
+  const manager = new PointerManager();
+  manager.start();
+  assert.deepEqual(pointerCalls.at(-1), ["showPointer", "user-1"]);
 
-        manager.stop();
-        expect(canvas.controls.pointer.hidePointer).toHaveBeenCalledWith('user-1');
-        expect(game.socket.emit).toHaveBeenCalledWith('module.pointer', expect.objectContaining({
-            stop: true,
-            senderId: 'user-1'
-        }));
-    });
+  manager.stop();
+  assert.deepEqual(pointerCalls.at(-1), ["hidePointer", "user-1"]);
+  assert.deepEqual(emitted.at(-1), [`module.${MODULE_ID}`, { senderId: "user-1", stop: true }]);
 });

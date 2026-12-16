@@ -1,20 +1,45 @@
-import CONSTANTS from "../constants.js";
-import { gsap } from "gsap";
+/**
+ * Render a single pointer or ping design on the canvas.
+ * @module
+ */
 
+import { gsap } from "gsap";
+import { MODULE_ID } from "../constants.js";
+
+/**
+ * Draw a pointer design and animate it from its stored settings.
+ */
 export class Pointer extends PIXI.Container {
+  /**
+   * Store the design data and draw the initial sprite.
+   * @param {object} [data]
+   * @param {string} [userId]
+   * @param {number} [gridSize]
+   */
   constructor(data = {}, userId = game.userId, gridSize = canvas.grid?.size) {
     super();
-    this.data = foundry.utils.duplicate(foundry.utils.expandObject(data)); //{gridSize: data.gridSize};
+    this.data = foundry.utils.duplicate(foundry.utils.expandObject(data));
 
     this.userId = userId;
     this.gridSize = gridSize;
+    /** @type {any} */
+    this.timeline = undefined;
     this.draw();
   }
 
+  /**
+   * Read the authored defaults for a pointer design.
+   * @returns {object}
+   */
   static get defaultSettings() {
     return this.default("pointer");
   }
 
+  /**
+   * Recreate the sprite and animations for the supplied design data.
+   * @param {object} [newData]
+   * @returns {Promise<void>}
+   */
   async draw(newData = this.data) {
     if (this._drawing) {
       return;
@@ -28,7 +53,7 @@ export class Pointer extends PIXI.Container {
       const tex = await foundry.canvas.loadTexture(data.img);
       this.sprite = this.addChild(new PIXI.Sprite(tex));
 
-      const src = tex.baseTexture.resource.source; // .cloneNode()
+      const src = tex.baseTexture.resource.source;
       if (src.tagName === "VIDEO") {
         src.loop = true;
         src.muted = true;
@@ -116,6 +141,11 @@ export class Pointer extends PIXI.Container {
     this._drawing = false;
   }
 
+  /**
+   * Merge the supplied changes and redraw the design.
+   * @param {object} udata
+   * @returns {Promise<void>}
+   */
   async update(udata) {
     this.data = foundry.utils.mergeObject(this.data, foundry.utils.duplicate(udata));
     await this.draw(foundry.utils.expandObject(this.data));
@@ -123,9 +153,12 @@ export class Pointer extends PIXI.Container {
     return;
   }
 
+  /**
+   * Persist this design back into the world collection.
+   * @returns {Promise<object | undefined>}
+   */
   async save() {
-    // do update stuff here
-    const collection = foundry.utils.duplicate(game.settings.get(CONSTANTS.MODULE_ID, "collection"));
+    const collection = foundry.utils.duplicate(game.settings.get(MODULE_ID, "collection"));
     const idx = collection.findIndex((e) => e.id === this.data.id);
     if (idx === -1) {
       return;
@@ -133,24 +166,46 @@ export class Pointer extends PIXI.Container {
     const data = foundry.utils.duplicate(this.data);
     delete data.position;
     collection[idx] = data;
-    return game.settings.set(CONSTANTS.MODULE_ID, "collection", collection);
+    return game.settings.set(MODULE_ID, "collection", collection);
   }
 
+  /**
+   * Hide the rendered design without destroying it.
+   * @returns {void}
+   */
   hide() {
     this.renderable = false;
   }
 
-  ping(position) {
+  /**
+   * Keep the pointer API compatible with the ping subclass.
+   * @param {object} [_position]
+   * @returns {void}
+   */
+  ping(_position) {
     return;
   }
 
+  /**
+   * Destroy the container and stop its animation timeline.
+   * @param {...unknown} args
+   * @returns {void}
+   */
   destroy(...args) {
     super.destroy(...args);
     this.timeline?.kill();
   }
 }
 
+/**
+ * Render a ping design that disappears after its configured duration.
+ */
 export class Ping extends Pointer {
+  /**
+   * Draw the ping and restart its removal timeline.
+   * @param {object} [newData]
+   * @returns {Promise<void>}
+   */
   async draw(newData) {
     this.renderable = true;
     await super.draw(newData);

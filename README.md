@@ -1,98 +1,116 @@
 # PnP - Pointer and Pings!
 
-
-![GitHub issues](https://img.shields.io/github/issues-raw/p4535992/foundryvtt-pointer?style=for-the-badge)
-
 ![Latest Release Download Count](https://img.shields.io/github/downloads/p4535992/foundryvtt-pointer/latest/module.zip?color=2b82fc&label=DOWNLOADS&style=for-the-badge)
-
 [![Forge Installs](https://img.shields.io/badge/dynamic/json?label=Forge%20Installs&query=package.installs&suffix=%25&url=https%3A%2F%2Fforge-vtt.com%2Fapi%2Fbazaar%2Fpackage%2Fpointer&colorB=006400&style=for-the-badge)](https://forge-vtt.com/bazaar#package=pointer)
-
 ![Foundry Core Compatible Version](https://img.shields.io/badge/dynamic/json.svg?url=https%3A%2F%2Fraw.githubusercontent.com%2Fp4535992%2Ffoundryvtt-pointer%2Fmaster%2Fsrc%2Fmodule.json&label=Foundry%20Version&query=$.compatibility.verified&colorB=orange&style=for-the-badge)
-
 ![Latest Version](https://img.shields.io/badge/dynamic/json.svg?url=https%3A%2F%2Fraw.githubusercontent.com%2Fp4535992%2Ffoundryvtt-pointer%2Fmaster%2Fsrc%2Fmodule.json&label=Latest%20Release&prefix=v&query=$.version&colorB=red&style=for-the-badge)
-
 [![Foundry Hub Endorsements](https://img.shields.io/endpoint?logoColor=white&url=https%3A%2F%2Fwww.foundryvtt-hub.com%2Fwp-json%2Fhubapi%2Fv1%2Fpackage%2Fpointer%2Fshield%2Fendorsements&style=for-the-badge)](https://www.foundryvtt-hub.com/package/pointer/)
-
 ![GitHub all releases](https://img.shields.io/github/downloads/p4535992/foundryvtt-pointer/total?style=for-the-badge)
-
 [![Translation status](https://weblate.foundryvtt-hub.com/widgets/pointer/-/287x66-black.png)](https://weblate.foundryvtt-hub.com/engage/pointer/)
 
-### If you want to buy me a coffee [![alt-text](https://img.shields.io/badge/-Patreon-%23ff424d?style=for-the-badge)](https://www.patreon.com/p4535992)
+[![JavaScript](https://img.shields.io/badge/source-JavaScript-f7df1e)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
+[![Vite](https://img.shields.io/badge/build-Vite-646cff)](https://vite.dev/guide/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Gives all players the option to show a customizable cursor on demand, as well as ping any location with a custom ping!
-Hotkeys, pings, pointer, everything customizable!
-As GM you can also move your players view to your pin on demand.
+<!--
+Maintainers and AI assistants, keep this README focused on using the module.
+Follow wiki/development.md#readme-guidelines for all projects based on this template.
+-->
+
+## Summary
+
+Give every player a customizable pointer and ping. Hold a key to show a cursor that follows the mouse over the canvas, or press a button to place a ping that fades after a while. As the GM you can also move every player's view to your ping.
+
+Hotkeys, pings, pointers and animations are configured per user, and the GM can copy their own setup to everyone in the world.
+
+[Browse the guides](wiki/README.md) · [Explore the API](wiki/api/api.md)
+
+## Features
+
+- Show a pointer that follows the mouse while its control is held, with an optional animation.
+- Place a ping at the cursor position, with a configurable lifetime and animation.
+- Move every player's view to a ping when the GM uses the force-ping control.
+- Choose the pointer and ping designs from a shared world collection in the design studio.
+- Create, edit and delete designs, including the image or video, scale, angle, offset, tint and animations.
+- Configure the pointer, ping and force-ping controls per user, and let the GM apply their own controls to every user.
+- Enable diagnostic logging for your own client from the module settings.
 
 ## Installation
 
-It's always easiest to install modules from the in game add-on browser.
+It is always easiest to install modules from the in-game add-on browser.
 
 To install this module manually:
-1.  Inside the Foundry "Configuration and Setup" screen, click "Add-on Modules"
-2.  Click "Install Module"
-3.  In the "Manifest URL" field, paste the following url:
-`https://raw.githubusercontent.com/p4535992/foundryvtt-pointer/master/src/module.json`
-4.  Click 'Install' and wait for installation to complete
-5.  Don't forget to enable the module in game using the "Manage Module" button
+
+1. Inside the Foundry "Configuration and Setup" screen, click "Add-on Modules".
+2. Click "Install Module".
+3. In the "Manifest URL" field, paste the following url:
+   `https://raw.githubusercontent.com/p4535992/foundryvtt-pointer/master/src/module.json`
+4. Click "Install" and wait for installation to complete.
+5. Do not forget to enable the module in game using the "Manage Module" button.
 
 ![](wiki/doc/pnp.gif)
 
-# Feature Overview
+## Feature overview
 
-Press buttons, stuff happens!
-Press a button and a pointer will follow your mouse, while the button is pressed. Press another button and a stationary ping will appear at your cursors position, which will disappear after some time. As GM you can even press another different button and a stationary ping will appear *and* every players view will get moved to that ping!
+Press buttons, stuff happens! Press a button and a pointer will follow your mouse while the button is pressed. Press another button and a stationary ping will appear at your cursor position, which disappears after some time. As GM you can even press another different button and a stationary ping will appear _and_ every player's view will get moved to that ping!
 
-## Settings Menu
+### Settings menu
 
 The pointer, pings and buttons are customizable using the settings menu. Here you can choose different images, or videos and apply some basic transformations as well as animations to them.
-To make setup easier for players the GM can decide to force his settings onto all players! (This will not stop them from changing those afterwards.)
+To make setup easier for players the GM can decide to force their settings onto all players! (This will not stop them from changing those afterwards.)
 
-### Creating Pointers and Pings
+### Creating pointers and pings
 
 ![](wiki/doc/design_studio.webp)
 
-GM View of the design studio (1).
-2. Here you can which custom pointer you want to use as pointer or as ping. Just click on one of the checkboxes. The GM can also create new custom pointer or delete any existing.
-3. A small preview of your custom pointer. the red X in the center is the location of your mouse pointer when displaying the pointer on the canvas. This view help to properly position your chosen image relative to your mouse pointer.
-	Clicking on the canvas lets you also choose the image or video file used for the custom pointer. You can choose of all file types compatible with core FVTTs canvas.
-4. Configuration panel for your pointer. Configure some basic transformations, like position, rotation and add some animations.
+GM view of the design studio (1). 2. Here you can choose which custom pointer you want to use as pointer or as ping. Just click on one of the checkboxes. The GM can also create new custom pointers or delete any existing one. 3. A small preview of your custom pointer. The red X in the center is the location of your mouse pointer when displaying the pointer on the canvas. This view helps to properly position your chosen image relative to your mouse pointer.
+Clicking on the canvas also lets you choose the image or video file used for the custom pointer. You can choose all file types compatible with core Foundry's canvas. 4. Configuration panel for your pointer. Configure some basic transformations, like position, rotation and add some animations.
 
-Due to core FVTT limitations it is currently only possible for users allowed to edit world settings to create and delete custom pointer. (Screenshot below)
+Due to core Foundry limitations it is currently only possible for users allowed to edit world settings to create and delete custom pointers. (Screenshot below)
 
 ![](wiki/doc/global_settings.webp)
 
-*Beware that this allows them to edit most FVTT settings. It is up to you, the GM, whether you trust your players with that much power!*
+_Beware that this allows them to edit most Foundry settings. It is up to you, the GM, whether you trust your players with that much power!_
 
 ## Issues
 
-To report a bug or request a feature, visit the project’s [GitHub Issues page](https://github.com/p4535992/foundryvtt-pointer/issues) and search for similar issues. If you don’t find a match, select **New issue**.
+To report a bug or request a feature, visit the project's [GitHub Issues page](https://github.com/p4535992/foundryvtt-pointer/issues) and search for similar issues. If you don't find a match, select **New issue**.
 
 ## License
 
-- **Project license.** [MIT License](LICENSE).
-- **Required libWrapper module.** The manifest requires the separately installed [libWrapper module](https://github.com/ruipin/fvtt-lib-wrapper), licensed under the [GNU Lesser General Public License, version 3](https://github.com/ruipin/fvtt-lib-wrapper/blob/master/LICENSE).
-- **Foundry Virtual Tabletop.** The platform’s [End User License Agreement](https://foundryvtt.com/article/license/) includes the Limited License for Package Development.
+See **[Third-party notices](THIRD_PARTY_NOTICES.md)** for the bundled libraries, the artwork attribution and Foundry's platform terms.
 
-See **[Third-party notices](THIRD_PARTY_NOTICES.md)** for the upstream license references.
+- **Module** — MIT License. Copyright (c) 2020 Valentin Henkys. See the [project license](LICENSE).
+- **GSAP** — the animation library is bundled from the `gsap` package and used under its standard "no charge" license. See the [GSAP licensing page](https://gsap.com/community/standard-license/).
+- **PIXI.js** — provided by Foundry's canvas; the module uses the global `PIXI` namespace and does not bundle it.
+- **Foundry Virtual Tabletop** — the platform has its own [End User License Agreement](https://foundryvtt.com/article/license/), including the Limited License for Package Development.
 
--  The images used are from www.game-icons.net, all licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/):
-- [Pointer](https://github.com/Moerill/fvtt-pointer) ([MIT](https://github.com/Moerill/fvtt-pointer/blob/master/LICENSE))
-- [Pointer (fork farling42)](https://github.com/farling42/fvtt-pointer) ([MIT](https://github.com/farling42/fvtt-pointer/blob/master/LICENSE))
+### MIT terms
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Acknowledgements
 
-- Thank you to [Moerill](https://github.com/Moerill) for the module [Pointer](https://github.com/Moerill/fvtt-pointer) original project
-- Thank you to [farling42](https://github.com/farling42) for the module [Pointer (fork farling42)](https://github.com/farling42/fvtt-pointer) for bug fix v11
+- Thank you to [Moerill](https://github.com/Moerill) for the module [Pointer](https://github.com/Moerill/fvtt-pointer), the original project.
+- Thank you to [farling42](https://github.com/farling42) for the module [Pointer (fork farling42)](https://github.com/farling42/fvtt-pointer) and its bug fixes.
+- Thank you to [samulopez](https://github.com/samulopez) and [Shr1mps](https://github.com/Shr1mps) for their contributions.
+- Thank you to [Brother Sharp](https://github.com/BrotherSharper) for the Japanese translation.
 
 ## Attribution
 
-The arrow pointer made by [Iga from the Noun Project](https://thenounproject.com/term/pointer/1727334/) and modified by ayan and me for compatibility.
+The arrow pointer was made by [Iga from the Noun Project](https://thenounproject.com/term/pointer/1727334/) and modified by ayan and the original author for compatibility.
 The Focus was made by [Creative Stall from the Noun Project](https://thenounproject.com/term/pointer/1727334/).
 Both are licensed under [Creative Commons](https://creativecommons.org/licenses/by/3.0/us/legalcode).
 
-The following items are from www.game-icons.net, all licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/):
+The following items are from [game-icons.net](https://game-icons.net), all licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/):
+
 - [Pin](https://game-icons.net/1x1/delapouite/pin.html)
 - [Triangle](https://game-icons.net/1x1/delapouite/triangle-target.html)
 - [Plain Arrow](https://game-icons.net/1x1/delapouite/plain-arrow.html)
 - [Convergence Target](https://game-icons.net/1x1/delapouite/convergence-target.html)
-All were slightly modified to fully fill their square and width/height attributes were added so they're compatible with FVTT as SVG.
+
+All were slightly modified to fully fill their square and width/height attributes were added so they are compatible with Foundry as SVG.
