@@ -10,24 +10,8 @@
   },
   "authors": [
     {
-      "name": "Moerill",
-      "url": "https://github.com/moerill"
-    },
-    {
-      "name": "farling42",
-      "url": "https://github.com/farling42/"
-    },
-    {
       "name": "p4535992",
       "url": "https://github.com/p4535992"
-    },
-    {
-      "name": "samulopez",
-      "url": "https://github.com/samulopez"
-    },
-    {
-      "name": "Shr1mps",
-      "url": "https://github.com/Shr1mps"
     }
   ],
   "esmodules": ["module.js"],

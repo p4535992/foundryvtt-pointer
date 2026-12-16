@@ -15,6 +15,7 @@ export const SETTING_KEYS = Object.freeze({
   collection: "collection",
   goToPlayer: "goToPlayer",
   pullPlayers: "pullPlayers",
+  whereIsMyToken: "whereIsMyToken",
 });
 
 /**
@@ -111,6 +112,15 @@ export function registerSettings() {
     default: true,
   });
 
+  game.settings.register(MODULE_ID, SETTING_KEYS.whereIsMyToken, {
+    name: translationKey("Settings.WhereIsMyToken.Name"),
+    hint: translationKey("Settings.WhereIsMyToken.Hint"),
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+  });
+
   registerResetMenu();
   Hooks.on("renderSettingsConfig", addIssueTrackerLink);
 }
@@ -156,4 +166,12 @@ export function isGoToPlayerEnabled() {
  */
 export function isPullPlayersEnabled() {
   return game.settings.get(MODULE_ID, SETTING_KEYS.pullPlayers);
+}
+
+/**
+ * Read whether the "Where Is My Token" menu entry is enabled.
+ * @returns {boolean}
+ */
+export function isWhereIsMyTokenEnabled() {
+  return game.settings.get(MODULE_ID, SETTING_KEYS.whereIsMyToken);
 }

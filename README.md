@@ -35,7 +35,8 @@ Hotkeys, pings, pointers and animations are configured per user, and the GM can 
 - Configure the pointer, ping and force-ping controls per user, and let the GM apply their own controls to every user.
 - Jump to the scene and token a player is viewing from the Players list context menu, as GM.
 - Pull the selected players to a scene from the scene context menus, as GM.
-- Switch both game master tools on or off independently from the module settings.
+- Find your own tokens from your own Players list entry, which opens the scene that holds one of them.
+- Switch the three context menu tools on or off independently from the module settings.
 - Enable diagnostic logging for your own client from the module settings.
 
 ## Compatibility
@@ -79,16 +80,17 @@ Open **Configure Settings → PnP - Pointer and Pings! → Settings and Design S
 - **General** edits your pointer, ping and force-ping controls. The GM also finds the button that copies their own controls and selected designs to every user; players can still change them afterwards.
 - **Chooser** selects the pointer and the ping design, creates and deletes designs, and hosts the preview.
 
-The module's category in Configure Settings also contains the client **Enable debug logging** switch, the world switches **Go to player** and **Pull players to scene**, and the **Restore defaults** menu.
+The module's category in Configure Settings also contains the client **Enable debug logging** switch, the world switches **Go to player**, **Pull players to scene** and **Where is my token**, and the **Restore defaults** menu.
 
-### Game master tools
+### Context menu tools
 
-The two game master tools come from the former _Go to or pull player_ module and are enabled by default. Both are world settings, so a GM decides for the whole table; the entries appear only for users with the Game Master role.
+The three tools come from the former _Go to or pull player_ module and are enabled by default. Each is a world setting, so a GM decides for the whole table.
 
-| Setting                   | Context menu entry        | Where it appears                                          | What it does                                                                                                                 |
-| ------------------------- | ------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| **Go to player**          | **Go To Player**          | Players list, right-click a user                          | Moves your view to the scene that user is viewing and pans the canvas to their character's token.                            |
-| **Pull players to scene** | **Pull Players to Scene** | Scene navigation and scene directory, right-click a scene | Opens a chooser with the connected players, pre-selecting those with a character, and pulls the selected ones to that scene. |
+| Setting                   | Context menu entry        | Where it appears                                                        | What it does                                                                                                                 |
+| ------------------------- | ------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Go to player**          | **Go To Player**          | Players list, right-click a user (Game Master only)                     | Moves your view to the scene that user is viewing and pans the canvas to their character's token.                            |
+| **Pull players to scene** | **Pull Players to Scene** | Scene navigation and scene directory, right-click a scene (Game Master) | Opens a chooser with the connected players, pre-selecting those with a character, and pulls the selected ones to that scene. |
+| **Where is my token**     | **Where Is My Token**     | Players list, right-click your own entry (every user)                   | Opens the scene that contains a token you own, asking which one when several scenes match.                                   |
 
 Turning a setting off removes its entry from the context menu without a reload. Foundry 14 already offers **Pull To Scene** for a single player on the Players list and **Pull Everyone** for a scene; this module adds the multi-player chooser and the follow-the-player view.
 

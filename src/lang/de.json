@@ -51,6 +51,10 @@
         "Name": "Spieler in die Szene ziehen",
         "Hint": "Fügt den Szenen-Kontextmenüs den Eintrag \"Spieler in die Szene ziehen\" hinzu. Er zieht die ausgewählten Spieler in diese Szene. Nur für die Spielleitung."
       },
+      "WhereIsMyToken": {
+        "Name": "Wo ist mein Token",
+        "Hint": "Fügt deinem eigenen Eintrag in der Spielerliste den Menüpunkt \"Wo ist mein Token\" hinzu. Er öffnet die Szene mit einem deiner Token und fragt nach, wenn mehrere Szenen passen."
+      },
       "Designer": {
         "Graphic": "Grafik",
         "Scale": {
@@ -114,13 +118,20 @@
     },
     "ContextMenu": {
       "GoToPlayer": "Zum Spieler gehen",
-      "PullPlayers": "Spieler in die Szene ziehen"
+      "PullPlayers": "Spieler in die Szene ziehen",
+      "WhereIsMyToken": "Wo ist mein Token"
     },
     "PullPlayers": {
       "Title": "Spieler nach {scene} ziehen",
       "Prompt": "Wähle die Spieler, die in diese Szene gezogen werden sollen.",
       "Submit": "Ausgewählte Spieler ziehen",
       "Empty": "Es sind keine weiteren Spieler verbunden."
+    },
+    "WhereIsMyToken": {
+      "Title": "Wo sind meine Token?",
+      "Scene": "Szene",
+      "Submit": "Szene wechseln",
+      "None": "Keine Szene enthält ein Token, das dir gehört."
     }
   }
 }

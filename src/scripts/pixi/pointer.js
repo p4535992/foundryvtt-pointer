@@ -5,6 +5,7 @@
 
 import { gsap } from "gsap";
 import { MODULE_ID } from "../constants.js";
+import { prefersReducedMotion } from "../motion.js";
 
 /**
  * Draw a pointer design and animate it from its stored settings.
@@ -46,6 +47,8 @@ export class Pointer extends PIXI.Container {
     }
     this._drawing = true;
     const data = this.data;
+    // The design owns how long its ping stays visible.
+    this.pingDuration = data.pingDuration ?? 3;
     if (newData.img) {
       if (this.sprite) {
         this.sprite.destroy();
@@ -107,7 +110,7 @@ export class Pointer extends PIXI.Container {
       } else {
         this.timeline = gsap.timeline();
       }
-      if (this.animations?.rotation?.use) {
+      if (this.animations?.rotation?.use && !prefersReducedMotion()) {
         const rotData = this.animations.rotation;
         const min = rotData.min,
           max = rotData.max,
@@ -119,7 +122,7 @@ export class Pointer extends PIXI.Container {
       } else {
         this.rotation = 0;
       }
-      if (this.animations?.scale?.use) {
+      if (this.animations?.scale?.use && !prefersReducedMotion()) {
         const scaleData = this.animations.scale;
         const min = scaleData.min,
           max = scaleData.max,
@@ -222,7 +225,7 @@ export class Ping extends Pointer {
             this.timeline.pause();
           },
         },
-        this.pingDuration || 3,
+        this.pingDuration ?? 3,
       );
 
       this.timeline.restart();

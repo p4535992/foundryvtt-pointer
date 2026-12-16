@@ -7,7 +7,8 @@ import { translationKey } from "./constants.js";
 import { goToPlayer } from "./go-to-player.js";
 import { logger, reportError } from "./logger.js";
 import { openPullPlayers } from "./pull-players.js";
-import { isGoToPlayerEnabled, isPullPlayersEnabled } from "./settings.js";
+import { isGoToPlayerEnabled, isPullPlayersEnabled, isWhereIsMyTokenEnabled } from "./settings.js";
+import { whereIsMyToken } from "./where-is-my-token.js";
 
 /**
  * Read the scene identifier of a scene navigation or scene directory entry.
@@ -19,12 +20,12 @@ function sceneIdFrom(target) {
 }
 
 /**
- * Add the "Go To Player" entry to the Players list context menu.
+ * Add the "Go To Player" and "Where Is My Token" entries to the Players list context menu.
  * @param {unknown} _application - Application that owns the context menu.
  * @param {object[]} options - Mutable context menu entries.
  * @returns {void}
  */
-function addGoToPlayerOption(_application, options) {
+function addPlayerOptions(_application, options) {
   options.push({
     label: translationKey("ContextMenu.GoToPlayer"),
     icon: "fa-solid fa-street-view",
@@ -32,6 +33,15 @@ function addGoToPlayerOption(_application, options) {
     visible: (target) => game.user.isGM && isGoToPlayerEnabled() && Boolean(target.dataset.userId),
     onClick: (_event, target) => {
       goToPlayer(target.dataset.userId).catch((error) => reportError("Go to player", error));
+    },
+  });
+  options.push({
+    label: translationKey("ContextMenu.WhereIsMyToken"),
+    icon: "fa-solid fa-search-location",
+    // Every user finds their own tokens, so the entry is limited to their own Players list entry.
+    visible: (target) => isWhereIsMyTokenEnabled() && target.dataset.userId === game.user.id,
+    onClick: () => {
+      whereIsMyToken().catch((error) => reportError("Where is my token", error));
     },
   });
 }
@@ -60,7 +70,7 @@ function addPullPlayersOption(_application, options) {
  * @returns {void}
  */
 export function registerContextMenus() {
-  Hooks.on("getUserContextOptions", addGoToPlayerOption);
+  Hooks.on("getUserContextOptions", addPlayerOptions);
   Hooks.on("getSceneContextOptions", addPullPlayersOption);
   logger.debug("Context menus registered");
 }

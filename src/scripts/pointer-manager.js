@@ -6,6 +6,7 @@
 import { FLAGS, MODULE_ID } from "./constants.js";
 import { initializeControls } from "./keybindings.js";
 import { logger } from "./logger.js";
+import { prefersReducedMotion } from "./motion.js";
 import { PointerContainer } from "./pixi/container.js";
 
 /**
@@ -37,13 +38,16 @@ export class PointerManager {
   }
 
   /**
-   * Listen for remote messages and canvas replacement.
+   * Listen for remote messages, canvas replacement and user membership changes.
    * @returns {void}
    */
   registerHooks() {
     game.socket.on(this._socket, this._socketHandler.bind(this));
 
     Hooks.on("canvasReady", this._onCanvasReady.bind(this));
+    Hooks.on("canvasTearDown", this._onCanvasTearDown.bind(this));
+    Hooks.on("createUser", this._onCreateUser.bind(this));
+    Hooks.on("deleteUser", this._onDeleteUser.bind(this));
   }
 
   /**
@@ -58,8 +62,37 @@ export class PointerManager {
   }
 
   /**
+   * Release the pointer container before Foundry tears the canvas down.
+   * @returns {void}
+   */
+  _onCanvasTearDown() {
+    const container = canvas.controls?.pointer;
+    if (!container) return;
+    container.destroy({ children: true });
+    canvas.controls.pointer = null;
+  }
+
+  /**
+   * Add the designs of a user created after the canvas was ready.
+   * @param {object} user
+   * @returns {void}
+   */
+  _onCreateUser(user) {
+    canvas.controls?.pointer?.addUser(user);
+  }
+
+  /**
+   * Drop the designs of a deleted user.
+   * @param {object} user
+   * @returns {void}
+   */
+  _onDeleteUser(user) {
+    canvas.controls?.pointer?.removeUser(user.id);
+  }
+
+  /**
    * Apply a remote pointer, ping or stop message.
-   * @param {{senderId: string, stop?: boolean, sceneId?: string, type?: string, position?: {x: number, y: number}, force?: boolean, scale?: number}} data
+   * @param {{senderId: string, stop?: boolean, sceneId?: string, levelId?: string, type?: string, position?: {x: number, y: number}, force?: boolean, scale?: number}} data
    * @returns {void}
    */
   _socketHandler(data) {
@@ -68,7 +101,9 @@ export class PointerManager {
 
     if (data.stop) {
       container.hidePointer(data.senderId);
-    } else if (data.sceneId !== canvas.scene.id) {
+    } else if (data.sceneId !== canvas.scene?.id) {
+      return;
+    } else if (data.levelId && canvas.level?.id && data.levelId !== canvas.level.id) {
       return;
     } else if (data.type === "pointer") {
       container.movePointer(data.senderId, data.position);
@@ -79,9 +114,31 @@ export class PointerManager {
         force: data.force,
         scale: data.scale,
       });
-      // Move the canvas to the pinged position.
-      canvas.animatePan({ x: data.position.x, y: data.position.y, scale: data.scale });
+      // Only the game master's force ping moves the receiving view, as it does for the sender.
+      if (data.force) this._panTo(data.position, data.scale);
     }
+  }
+
+  /**
+   * Move the receiving canvas to a pinged position, honouring the reduced-motion preference.
+   * @param {{x: number, y: number}} position
+   * @param {number} scale
+   * @returns {void}
+   */
+  _panTo({ x, y }, scale) {
+    if (prefersReducedMotion()) canvas.pan({ x, y, scale });
+    else canvas.animatePan({ x, y, scale });
+  }
+
+  /**
+   * Send one message over the module channel, using the volatile transport when asked.
+   * @param {object} data
+   * @param {{volatile?: boolean}} [options]
+   * @returns {void}
+   */
+  _emit(data, { volatile = false } = {}) {
+    if (volatile && game.socket.volatile) game.socket.volatile.emit(this._socket, data);
+    else game.socket.emit(this._socket, data);
   }
 
   /**
@@ -114,7 +171,7 @@ export class PointerManager {
       senderId: game.user.id,
       stop: true,
     };
-    game.socket.emit(this._socket, data);
+    this._emit(data);
   }
 
   /**
@@ -137,9 +194,11 @@ export class PointerManager {
       senderId: game.user.id,
       position: { x, y },
       sceneId: canvas.scene.id,
+      levelId: canvas.level?.id,
       type: "pointer",
     };
-    game.socket.emit(this._socket, mdata);
+    // Pointer motion is loss-tolerant, so it travels over the volatile channel.
+    this._emit(mdata, { volatile: true });
   }
 
   /**
@@ -162,18 +221,19 @@ export class PointerManager {
     container.ping(finalOptions);
 
     if (finalOptions.force) {
-      canvas.animatePan({ x: finalOptions.position.x, y: finalOptions.position.y, scale: finalOptions.scale });
+      this._panTo(finalOptions.position, finalOptions.scale);
     }
 
     const data = {
       senderId: finalOptions.userId,
       position: finalOptions.position,
       sceneId: canvas.scene.id,
+      levelId: canvas.level?.id,
       type: "ping",
       force: finalOptions.force,
       scale: finalOptions.scale,
     };
-    game.socket.emit(this._socket, data);
+    this._emit(data);
   }
 }
 

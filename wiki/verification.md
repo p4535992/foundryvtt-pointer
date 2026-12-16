@@ -8,7 +8,7 @@ The validation gates for the current source are:
 
 - ESLint for JavaScript and a source-contract check for JSON, the three identity files, literal constants, version equality, and the translation layout.
 - Prettier formatting checks using the repository's configuration.
-- Behavioral tests with the built-in Node test runner for the module lifecycle, settings registration, API readiness, query registration, context menu hooks and the realtime pointer transport.
+- Behavioral tests with the built-in Node test runner for the module lifecycle, settings registration, API readiness, query registration, context menu hooks, the realtime pointer transport (force-only pan, scene and level filtering, volatile channel), the per-user container lifecycle, the design ping duration and the "Where is my token" chooser.
 - A production Vite build and distribution validation, including structural language namespaces, injected Sass identity, and reusable settings resources.
 - An isolated release build, exact-tag manifest validation, ZIP layout and checksum checks, and byte-for-byte comparison of both manifest copies.
 
@@ -60,6 +60,21 @@ A second run on 2026-12-16 with the same Foundry VTT 14.371, D&D 5e 6.1.2 and GM
 That run found one defect, fixed in the source: the entries were added to the menu only when the setting was enabled while the hook ran, so turning a setting off did not hide the entry until the Players list or scene navigation re-rendered. Both entries now read the setting in their `visible` callback.
 
 The chooser was exercised with one connected player. Pulling several players at once, the chooser with no other connected player, and the pan after a scene switch to a scene that contains the user's token were not separately recorded.
+
+### Hardening run
+
+A third run on 2026-12-16 with the same Foundry VTT 14.371, D&D 5e 6.1.2 and GM plus PLAYER sessions exercised the hardening changes. The distribution was installed with `prepare --offline --module-copy --module-dist` and the run produced the artifact `dnd5e-20261216T170852Z-291a6647` with no page errors and no core races. `npm run check` passed with 22 Node tests.
+
+Verified in that run:
+
+- `canvas.controls.pointer._users` holds only the local user's pointer and ping at canvas ready, while the world has two users; the player client creates its own design on demand and shows it.
+- A left-click ping appears on both clients and leaves the receiving view where it was.
+- The game master force ping (right click while the pointer is active) pans the player's canvas to the pinged position and scale.
+- The ping lifetime reported at runtime equals the `pingDuration` stored in its design (5 seconds).
+- The GM's own Players list entry offers **Where Is My Token**; another user's entry does not; the player's own entry offers it too.
+- The two game master tools, the design studio, the diagnostics window and the scene switch still behave as recorded above.
+
+Not covered by this run: the `levelId` filter with a multi-level scene, the `createUser` and `deleteUser` hooks with a real user change, the `canvasTearDown` release during a scene transition, the reduced-motion path, and the volatile channel under packet loss.
 
 ### Upstream issues
 

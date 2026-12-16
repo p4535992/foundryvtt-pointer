@@ -17,11 +17,13 @@ The runtime is JavaScript ES modules targeting Foundry VTT 14. Foundry loads the
 | `src/scripts/socket/socketlib-proxy.js`        | Opt-in socketlib-style instance methods over the native service                          |
 | `src/scripts/settings.js`                      | Settings registration, client debug access and the issue-tracker link                    |
 | `src/scripts/settings-reset.js`                | Reset the module's visible settings                                                      |
-| `src/scripts/context-menus.js`                 | Game master entries in the Players list and scene context menus                          |
+| `src/scripts/context-menus.js`                 | Players list and scene context menu entries                                              |
 | `src/scripts/go-to-player.js`                  | Follow the scene and token another user is viewing                                       |
 | `src/scripts/pull-players.js`                  | Open the player chooser for a scene                                                      |
+| `src/scripts/where-is-my-token.js`             | Open the scene that holds one of the user's tokens                                       |
 | `src/scripts/handlebars-helpers.js`            | Module-scoped template helper registration during init                                   |
 | `src/scripts/logger.js`                        | Module diagnostics and user-facing error reporting                                       |
+| `src/scripts/motion.js`                        | Read the browser's reduced-motion preference                                             |
 | `src/scripts/pointer-defaults.js`              | Authored designs and control defaults                                                    |
 | `src/scripts/pointer-manager.js`               | Realtime pointer and ping transport and the local control state                          |
 | `src/scripts/keybindings.js`                   | Per-user pointer, ping and force-ping listeners                                          |
@@ -170,15 +172,17 @@ The [socketlib migration guide](socketlib-migration.md) lists the supported inst
 
 The pointer and ping state is high-frequency and ephemeral, so it does not use the request/response query service. `PointerManager` uses Foundry's module socket channel `module.pointer` through the global `game.socket`:
 
-| Message                                                       | Meaning                                               |
-| ------------------------------------------------------------- | ----------------------------------------------------- |
-| `{ senderId, position, sceneId, type: "pointer" }`            | The sender's pointer moved to a world position        |
-| `{ senderId, position, sceneId, type: "ping", force, scale }` | The sender placed a ping, optionally forcing the view |
-| `{ senderId, stop: true }`                                    | The sender released the pointer control               |
+| Message                                                                | Meaning                                               |
+| ---------------------------------------------------------------------- | ----------------------------------------------------- |
+| `{ senderId, position, sceneId, levelId, type: "pointer" }`            | The sender's pointer moved to a world position        |
+| `{ senderId, position, sceneId, levelId, type: "ping", force, scale }` | The sender placed a ping, optionally forcing the view |
+| `{ senderId, stop: true }`                                             | The sender released the pointer control               |
 
-The manager throttles pointer messages to 30 frames per second and ignores messages whose `sceneId` does not match the receiving canvas. A remote ping moves the receiving canvas with `canvas.animatePan` when the sender's message includes the position and scale.
+The manager throttles pointer messages to 30 frames per second and sends them over `game.socket.volatile`, because a lost pointer position is replaced by the next one. Pings and stop messages use the reliable `game.socket.emit` path. Messages whose `sceneId` or `levelId` does not match the receiving canvas are ignored; a missing `levelId` on either side keeps the message valid.
 
-`PointerManager` registers `game.socket.on("module.pointer", …)` during `init` and listens for `canvasReady`. On every canvas replacement it destroys the previous `PointerContainer` and installs a new one, so a scene change never leaves destroyed children behind.
+A remote ping only moves the receiving canvas when the message carries `force`, so the game master's force-ping control moves every view while a normal ping stays where it was placed. The pan uses `canvas.animatePan`, or `canvas.pan` when the browser requests reduced motion. The same preference disables the rotation and scale timelines of a design.
+
+`PointerManager` registers `game.socket.on("module.pointer", …)` during `init` and listens for `canvasReady`, `canvasTearDown`, `createUser` and `deleteUser`. `canvasReady` installs a fresh `PointerContainer`; `canvasTearDown` destroys it before Foundry tears the canvas down. The container creates the local user's pointer and ping designs immediately and the designs of every other user on first use, so offline users allocate no textures. `createUser` adds a late user and `deleteUser` destroys that user's designs. Each `Ping` reads `pingDuration` from its design instead of a fixed lifetime.
 
 The local control state lives in `keybindings.js`. `initializeControls` reads the user flag `pointer.settings`, merges it with the authored defaults from `pointer-defaults.js`, removes the previous listeners and installs the new ones. The pointer control starts and stops the local tracking; the ping control places a ping; the GM-only force control also moves every player's view. `getKey` reads Foundry 14's `game.keyboard.moveKeys` set for numpad keys; the removed `game.keyboard.zoomKeys` property is no longer referenced.
 
@@ -200,17 +204,20 @@ Foundry 14 reads the ApplicationV2 form options `handler`, `submitOnChange` and 
 
 Write Handlebars subexpressions inside HTML attributes with single-quoted string arguments, for example `title="{{pointer-t 'General.delete'}}"`. Prettier escapes double quotes to `&quot;` when it formats a double-quoted attribute, and Foundry's Handlebars parser rejects that entity inside an expression.
 
-## Game master context menus
+## Context menu tools
 
-`context-menus.js` registers two entries during init. Foundry 14 builds the Players list menu entries once per application and calls the hook with the application and the mutable entry list, so the module pushes its entry once and reads the world setting inside `visible` instead of when the hook runs. Toggling **Go to player** or **Pull players to scene** therefore hides or shows the entry the next time the menu opens, without a reload.
+`context-menus.js` registers three entries during init. Foundry 14 builds the Players list menu entries once per application and calls the hook with the application and the mutable entry list, so the module pushes its entries once and reads the world setting inside `visible` instead of when the hook runs. Toggling **Go to player**, **Pull players to scene** or **Where is my token** therefore hides or shows the entry the next time the menu opens, without a reload.
 
-| Hook                     | Fired by                                          | Entry                             | Target data              |
-| ------------------------ | ------------------------------------------------- | --------------------------------- | ------------------------ |
-| `getUserContextOptions`  | Players list, selector `.player`                  | `pointer.ContextMenu.GoToPlayer`  | `target.dataset.userId`  |
-| `getSceneContextOptions` | Scene navigation, selector `.scene`               | `pointer.ContextMenu.PullPlayers` | `target.dataset.sceneId` |
-| `getSceneContextOptions` | Scene directory, `.directory-item[data-entry-id]` | `pointer.ContextMenu.PullPlayers` | `target.dataset.entryId` |
+| Hook                     | Fired by                                          | Entry                                | Target data              | Audience    |
+| ------------------------ | ------------------------------------------------- | ------------------------------------ | ------------------------ | ----------- |
+| `getUserContextOptions`  | Players list, selector `.player`                  | `pointer.ContextMenu.GoToPlayer`     | `target.dataset.userId`  | Game Master |
+| `getUserContextOptions`  | Players list, own `.player` entry                 | `pointer.ContextMenu.WhereIsMyToken` | `target.dataset.userId`  | Every user  |
+| `getSceneContextOptions` | Scene navigation, selector `.scene`               | `pointer.ContextMenu.PullPlayers`    | `target.dataset.sceneId` | Game Master |
+| `getSceneContextOptions` | Scene directory, `.directory-item[data-entry-id]` | `pointer.ContextMenu.PullPlayers`    | `target.dataset.entryId` | Game Master |
 
-Entries use the Foundry 14 shape `{ label, icon, visible(target), onClick(event, target) }`; `label` is localized by the context menu, `visible` receives the HTML element and `onClick` receives the pointer event and that element. Both entries require the Game Master role. The pre-14 hooks `getSceneNavigationContext` and `getSceneDirectoryEntryContext` no longer exist in Foundry 14.
+Entries use the Foundry 14 shape `{ label, icon, visible(target), onClick(event, target) }`; `label` is localized by the context menu, `visible` receives the HTML element and `onClick` receives the pointer event and that element. The two game master entries require the Game Master role; **Where Is My Token** appears only on the user's own entry, because it always searches the current user's tokens. The pre-14 hooks `getSceneNavigationContext` and `getSceneDirectoryEntryContext` no longer exist in Foundry 14.
+
+`whereIsMyToken()` collects the scenes whose tokens give the current user the `OWNER` permission through `token.testUserPermission`. It opens the only match directly, reports that no scene contains an owned token when the list is empty, and otherwise asks with `foundry.applications.api.DialogV2.input` before calling `scene.view()` on the chosen scene.
 
 `goToPlayer(userId)` reads `user.viewedScene`, switches the canvas with `scene.view()` when needed and pans to the token whose actor matches `user.character` once `canvasReady` fires. When the user already views the current scene it pans immediately. `openPullPlayers(sceneId)` renders `PullPlayersApplication`, an ApplicationV2 form with `templates/pull-players.hbs`, which lists the active users other than the caller and pre-selects the ones that have a character through Foundry's `checked` helper. On submit the form handler reads the checked names and calls `scene.pullUsers(userIds)`, the Foundry 14 API that emits the core `pullToScene` socket for each active user.
 
@@ -260,10 +267,10 @@ Use a licensed Foundry installation and a disposable world. Record the exact Fou
 4. Open the diagnostics window with both public opening methods. Toggle debug, close, reopen, and reload. Confirm persistence for that client, correct localization, and unchanged global hook debugging.
 5. Open the design studio from Configure Settings as a GM. Create a design, edit its scale, angle, offset, tint and animations, and confirm the preview follows the inputs.
 6. Select a pointer and a ping, then press the configured controls on the canvas. Confirm the local pointer follows the mouse and the ping appears at the cursor.
-7. Repeat as a player. Confirm the player sees the GM's pointer and pings, that the GM sees the player's pointer and pings, and that the GM force-ping moves the player's view.
+7. Repeat as a player. Confirm the player sees the GM's pointer and pings, that the GM sees the player's pointer and pings, that a normal ping leaves the receiving view where it was, and that the GM force-ping moves the player's view. Confirm the ping disappears after the lifetime configured in its design.
 8. Change the controls in the design studio, confirm the old listeners stop working, and use the GM action to apply the GM's settings to every user.
 9. Change the scene and confirm the pointer and ping containers are recreated without console errors.
-10. As GM, right-click a player in the Players list and use **Go To Player**; confirm the entry is missing for a player client. Right-click a scene in the navigation and in the scene directory and confirm **Pull Players to Scene** opens the chooser and pulls the selected players. Disable both world settings and confirm the entries disappear without a reload.
+10. As GM, right-click a player in the Players list and use **Go To Player**; confirm the entry is missing for a player client. Right-click a scene in the navigation and in the scene directory and confirm **Pull Players to Scene** opens the chooser and pulls the selected players. Right-click your own Players list entry and confirm **Where Is My Token** opens the scene holding one of your tokens, and that it is missing on another user's entry. Disable the three world settings and confirm the entries disappear without a reload.
 11. Rename a test copy through the three identity files, rebuild, and verify translated keys, style scoping, template paths, API identity, and query names. Test translation/style changes in watch and hot mode.
 
 Controlled Node tests do not establish real Foundry socket delivery, caller context, rendering, browser timeouts, multiplayer behavior, or runtime alias compatibility. Complete those checks on the installed package.

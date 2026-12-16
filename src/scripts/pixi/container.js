@@ -5,6 +5,7 @@
 
 import { gsap } from "gsap";
 import { FLAGS, MODULE_ID } from "../constants.js";
+import { prefersReducedMotion } from "../motion.js";
 import { DEFAULT_COLLECTION, mergeSettings } from "../pointer-defaults.js";
 import { Ping, Pointer } from "./pointer.js";
 
@@ -13,7 +14,7 @@ import { Ping, Pointer } from "./pointer.js";
  */
 export class PointerContainer extends PIXI.Container {
   /**
-   * Create the container and its per-user children.
+   * Create the container and prepare the per-user registry.
    */
   constructor() {
     super();
@@ -29,19 +30,53 @@ export class PointerContainer extends PIXI.Container {
   }
 
   /**
-   * Create the pointer and ping containers for every world user.
+   * Reset the per-user registry and prepare the local designs.
    * @returns {Promise<void>}
    */
   async initUsers() {
     this._users = {};
-    for (let user of game.users) {
-      const data = this._getUserPointerData(user);
-      const pointer = this.addChild(new Pointer(data.pointer, user.id));
-      const ping = this.addChild(new Ping(data.ping, user.id));
-      ping.hide();
-      pointer.hide();
-      this._users[user.id] = { pointer, ping };
-    }
+    // The local designs are ready before the first control press; other users are created on demand.
+    this._ensureUser(game.user.id);
+  }
+
+  /**
+   * Return the designs of one user, creating them the first time they are needed.
+   * @param {string} userId
+   * @returns {{pointer: Pointer, ping: Ping} | null}
+   */
+  _ensureUser(userId) {
+    const existing = this._users[userId];
+    if (existing) return existing;
+    const user = game.users.get(userId);
+    if (!user) return null;
+    const data = this._getUserPointerData(user);
+    const pointer = this.addChild(new Pointer(data.pointer, user.id));
+    const ping = this.addChild(new Ping(data.ping, user.id));
+    ping.hide();
+    pointer.hide();
+    return (this._users[userId] = { pointer, ping });
+  }
+
+  /**
+   * Create the designs of a user added to the world after the canvas was ready.
+   * @param {object} user
+   * @returns {void}
+   */
+  addUser(user) {
+    this._ensureUser(user.id);
+  }
+
+  /**
+   * Destroy the designs of a user removed from the world.
+   * @param {string} userId
+   * @returns {void}
+   */
+  removeUser(userId) {
+    const entry = this._users[userId];
+    if (!entry) return;
+    entry.pointer.destroy({ children: true });
+    entry.ping.destroy({ children: true });
+    delete this._users[userId];
   }
 
   /**
@@ -117,9 +152,9 @@ export class PointerContainer extends PIXI.Container {
     force: _force = false,
     scale: _scale = canvas.stage.scale.x,
   } = {}) {
-    if (!this._users[userId]) return;
-    const ping = this._users[userId].ping;
-    ping.update({ position });
+    const entry = this._ensureUser(userId);
+    if (!entry) return;
+    entry.ping.update({ position });
   }
 
   /**
@@ -129,13 +164,15 @@ export class PointerContainer extends PIXI.Container {
    * @returns {void}
    */
   movePointer(userId, { x, y }) {
-    if (!this._users[userId]) return;
-    const pointer = this._users[userId].pointer;
+    const entry = this._ensureUser(userId);
+    if (!entry) return;
+    const pointer = entry.pointer;
     if (pointer.renderable) {
-      gsap.to(pointer.position, { duration: this.deltaTime / 1000, x, y });
+      if (prefersReducedMotion()) pointer.update({ position: { x, y } });
+      else gsap.to(pointer.position, { duration: this.deltaTime / 1000, x, y });
     } else {
       pointer.renderable = true;
-      this._users[userId].pointer.update({ position: { x, y } });
+      pointer.update({ position: { x, y } });
     }
   }
 
@@ -146,8 +183,9 @@ export class PointerContainer extends PIXI.Container {
    * @returns {void}
    */
   updatePointerPosition(userId, { x, y }) {
-    if (!this._users[userId]) return;
-    this._users[userId].pointer.update({ position: { x, y } });
+    const entry = this._ensureUser(userId);
+    if (!entry) return;
+    entry.pointer.update({ position: { x, y } });
   }
 
   /**
@@ -156,8 +194,9 @@ export class PointerContainer extends PIXI.Container {
    * @returns {void}
    */
   showPointer(userId) {
-    if (!this._users[userId]) return;
-    this._users[userId].pointer.renderable = true;
+    const entry = this._ensureUser(userId);
+    if (!entry) return;
+    entry.pointer.renderable = true;
   }
 
   /**
@@ -166,9 +205,9 @@ export class PointerContainer extends PIXI.Container {
    * @returns {void}
    */
   hidePointer(userId) {
-    if (!this._users[userId]) return;
-    const pointer = this._users[userId].pointer;
-    pointer.hide();
+    const entry = this._users[userId];
+    if (!entry) return;
+    entry.pointer.hide();
   }
 
   /**

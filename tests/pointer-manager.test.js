@@ -8,6 +8,7 @@ import test from "node:test";
 
 const socketHandlers = new Map();
 const emitted = [];
+const volatileEmitted = [];
 const hooks = new Map();
 const pointerCalls = [];
 
@@ -17,6 +18,7 @@ globalThis.game = {
   socket: {
     on: (name, handler) => socketHandlers.set(name, handler),
     emit: (...args) => emitted.push(args),
+    volatile: { emit: (...args) => volatileEmitted.push(args) },
   },
   user: { id: "user-1" },
   users: [],
@@ -24,6 +26,7 @@ globalThis.game = {
 globalThis.Hooks = { on: (name, handler) => hooks.set(name, handler) };
 globalThis.canvas = {
   scene: { id: "scene-1" },
+  level: { id: "level-1" },
   stage: { scale: { x: 1 } },
   controls: {
     addChild: (child) => child,
@@ -39,6 +42,7 @@ globalThis.canvas = {
       update: (user) => pointerCalls.push(["update", user.id]),
     },
   },
+  pan: (options) => pointerCalls.push(["pan", options]),
   animatePan: (options) => pointerCalls.push(["animatePan", options]),
 };
 
@@ -51,6 +55,7 @@ const { PointerManager } = await import("../src/scripts/pointer-manager.js");
  */
 function resetCalls() {
   emitted.length = 0;
+  volatileEmitted.length = 0;
   pointerCalls.length = 0;
 }
 
@@ -61,6 +66,9 @@ test("registers the module socket channel and the canvas hook", () => {
 
   assert.equal(typeof socketHandlers.get(`module.${MODULE_ID}`), "function");
   assert.equal(typeof hooks.get("canvasReady"), "function");
+  assert.equal(typeof hooks.get("canvasTearDown"), "function");
+  assert.equal(typeof hooks.get("createUser"), "function");
+  assert.equal(typeof hooks.get("deleteUser"), "function");
 });
 
 test("applies remote pointer, ping and stop messages", () => {
@@ -69,27 +77,49 @@ test("applies remote pointer, ping and stop messages", () => {
   manager.registerHooks();
   const handler = socketHandlers.get(`module.${MODULE_ID}`);
 
-  handler({ type: "pointer", senderId: "user-2", position: { x: 50, y: 50 }, sceneId: "scene-1" });
+  handler({ type: "pointer", senderId: "user-2", position: { x: 50, y: 50 }, sceneId: "scene-1", levelId: "level-1" });
   assert.deepEqual(pointerCalls.at(-1), ["movePointer", "user-2", { x: 50, y: 50 }]);
 
-  handler({ type: "ping", senderId: "user-2", position: { x: 200, y: 200 }, sceneId: "scene-1" });
+  handler({ type: "ping", senderId: "user-2", position: { x: 200, y: 200 }, sceneId: "scene-1", levelId: "level-1" });
+  assert.deepEqual(pointerCalls.at(-1), [
+    "ping",
+    { userId: "user-2", position: { x: 200, y: 200 }, force: undefined, scale: undefined },
+  ]);
+  // A normal ping never moves the receiving view.
   assert.equal(
-    pointerCalls.some(([name]) => name === "ping"),
-    true,
+    pointerCalls.some(([name]) => name === "animatePan" || name === "pan"),
+    false,
   );
-  assert.deepEqual(pointerCalls.at(-1), ["animatePan", { x: 200, y: 200, scale: undefined }]);
+
+  handler({
+    type: "ping",
+    senderId: "user-2",
+    position: { x: 200, y: 200 },
+    sceneId: "scene-1",
+    levelId: "level-1",
+    force: true,
+    scale: 1,
+  });
+  assert.deepEqual(pointerCalls.at(-1), ["animatePan", { x: 200, y: 200, scale: 1 }]);
 
   handler({ stop: true, senderId: "user-2" });
   assert.deepEqual(pointerCalls.at(-1), ["hidePointer", "user-2"]);
 });
 
-test("ignores messages from another scene", () => {
+test("ignores messages from another scene or level", () => {
   resetCalls();
   const manager = new PointerManager();
   manager.registerHooks();
   const handler = socketHandlers.get(`module.${MODULE_ID}`);
 
-  handler({ type: "pointer", senderId: "user-2", position: { x: 1, y: 1 }, sceneId: "other-scene" });
+  handler({
+    type: "pointer",
+    senderId: "user-2",
+    position: { x: 1, y: 1 },
+    sceneId: "other-scene",
+    levelId: "level-1",
+  });
+  handler({ type: "pointer", senderId: "user-2", position: { x: 1, y: 1 }, sceneId: "scene-1", levelId: "level-2" });
   assert.deepEqual(pointerCalls, []);
 });
 
@@ -109,9 +139,28 @@ test("shows a ping locally and broadcasts it", () => {
       senderId: "user-1",
       position: { x: 300, y: 300 },
       sceneId: "scene-1",
+      levelId: "level-1",
       type: "ping",
       force: true,
       scale: 1,
+    },
+  ]);
+});
+
+test("reports pointer motion over the volatile channel", () => {
+  resetCalls();
+  const manager = new PointerManager();
+  manager._mouseMove({});
+
+  assert.deepEqual(emitted, []);
+  assert.deepEqual(volatileEmitted.at(-1), [
+    `module.${MODULE_ID}`,
+    {
+      senderId: "user-1",
+      position: { x: 100, y: 100 },
+      sceneId: "scene-1",
+      levelId: "level-1",
+      type: "pointer",
     },
   ]);
 });

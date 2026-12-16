@@ -51,6 +51,10 @@
         "Name": "Pull players to scene",
         "Hint": "Adds a \"Pull Players to Scene\" entry to scene context menus. It pulls the selected players to that scene. Game master only."
       },
+      "WhereIsMyToken": {
+        "Name": "Where is my token",
+        "Hint": "Adds a \"Where Is My Token\" entry to your own Players list context menu. It opens the scene that holds one of your tokens, asking which one when several scenes match."
+      },
       "Designer": {
         "Graphic": "Graphic",
         "Scale": {
@@ -114,13 +118,20 @@
     },
     "ContextMenu": {
       "GoToPlayer": "Go To Player",
-      "PullPlayers": "Pull Players to Scene"
+      "PullPlayers": "Pull Players to Scene",
+      "WhereIsMyToken": "Where Is My Token"
     },
     "PullPlayers": {
       "Title": "Pull Players to {scene}",
       "Prompt": "Choose the players to pull to this scene.",
       "Submit": "Pull Selected Players",
       "Empty": "No other players are connected."
+    },
+    "WhereIsMyToken": {
+      "Title": "Where are my tokens?",
+      "Scene": "Scene",
+      "Submit": "Change Scene",
+      "None": "No scene contains a token you own."
     }
   }
 }

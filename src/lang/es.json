@@ -51,6 +51,10 @@
         "Name": "Traer jugadores a la escena",
         "Hint": "Añade la entrada \"Traer jugadores a la escena\" a los menús contextuales de las escenas. Trae los jugadores seleccionados a esa escena. Solo para el director de juego."
       },
+      "WhereIsMyToken": {
+        "Name": "¿Dónde está mi token?",
+        "Hint": "Añade la entrada \"¿Dónde está mi token?\" a tu propia entrada de la lista de jugadores. Abre la escena que contiene uno de tus tokens y pregunta cuál cuando varias escenas coinciden."
+      },
       "Designer": {
         "Graphic": "Gráfico",
         "Scale": {
@@ -114,13 +118,20 @@
     },
     "ContextMenu": {
       "GoToPlayer": "Ir al jugador",
-      "PullPlayers": "Traer jugadores a la escena"
+      "PullPlayers": "Traer jugadores a la escena",
+      "WhereIsMyToken": "¿Dónde está mi token?"
     },
     "PullPlayers": {
       "Title": "Traer jugadores a {scene}",
       "Prompt": "Elige los jugadores que quieres traer a esta escena.",
       "Submit": "Traer jugadores seleccionados",
       "Empty": "No hay otros jugadores conectados."
+    },
+    "WhereIsMyToken": {
+      "Title": "¿Dónde están mis tokens?",
+      "Scene": "Escena",
+      "Submit": "Cambiar de escena",
+      "None": "Ninguna escena contiene un token tuyo."
     }
   }
 }

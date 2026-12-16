@@ -11,6 +11,10 @@ Notable changes to this module are recorded here. Entries are curated by maintai
 - Replaced the legacy ESLint, Prettier and EditorConfig setup with the template's flat ESLint configuration, shared formatting rules and `.githooks` pre-commit hook.
 - Replaced the Vitest suite with the Node.js built-in test runner.
 - Documented configuration, development, runtime, releasing and verification in `wiki/`.
+- Pointer motion travels over Foundry's volatile socket channel, while pings and stop messages stay on the reliable channel.
+- Pointer and ping designs are created for the local user at canvas ready and for other users on first use, so offline users no longer allocate textures.
+- Design animations and the force-ping pan honour the browser's reduced-motion preference.
+- `compatibility.verified` records the Foundry build used for the recorded runtime validation.
 
 ### Added
 
@@ -19,6 +23,7 @@ Notable changes to this module are recorded here. Entries are curated by maintai
 - Optional libWrapper integration with the attributed fallback shim.
 - The **Go To Player** game master entry in the Players list context menu, which moves the GM view to the scene and token another user is viewing.
 - The **Pull Players to Scene** game master entry in the scene navigation and scene directory context menus, with a chooser that lists the connected players, pre-selects those with a character and pulls the selected ones to that scene through Foundry's `scene.pullUsers`.
+- The **Where Is My Token** entry on the user's own Players list entry, which opens the scene holding one of their tokens and asks which one when several scenes match, with the world setting **Where is my token** enabled by default.
 - The world settings **Go to player** and **Pull players to scene**, both enabled by default, which show or hide the two context menu entries without a reload.
 
 ### Removed
@@ -27,6 +32,11 @@ Notable changes to this module are recorded here. Entries are curated by maintai
 
 ### Fixed
 
+- A remote ping no longer moves the receiving view unless the game master used the force-ping control, matching the local behaviour and the README.
+- A ping now disappears after the lifetime configured in its design instead of always after three seconds.
+- Pointer and ping messages carry the level id, so a message from another level of the same scene is ignored.
+- Users created after the canvas was ready receive pointer and ping designs, and deleted users no longer leave orphan containers.
+- The pointer container is released on `canvasTearDown` instead of waiting for the next `canvasReady`.
 - The design studio template uses a single-quoted Handlebars argument inside its delete tooltip, so Foundry 14's Handlebars parser no longer rejects the `&quot;` entity left by the formatter.
 - The control matcher reads Foundry 14's `game.keyboard.moveKeys` set instead of the removed `zoomKeys` property, so pressing a numpad key no longer raises an error.
 - Changing a user's colour redraws the pointer and ping from the stored design instead of merging a numeric tint into the design data.
