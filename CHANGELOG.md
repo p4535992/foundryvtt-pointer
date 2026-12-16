@@ -23,6 +23,9 @@ Notable changes to this module are recorded here. Entries are curated by maintai
 - The GM-only **Ping without moving the camera** keybinding (`N` by default) keeps every camera still for the force pings placed while it is held, complementing the **Move camera on force ping** client switch.
 - The ping wrapper leaves pings of another scene, and pings that arrive before the canvas is ready, to Foundry, which drops them, so the reduced-motion pan can never move a view for a ping the client does not display.
 - A pointer message from another scene or another level hides the sender's pointer, and a canvas redraw while the pointer control is held tells the other clients to hide it, so no pointer stays on a scene or level the sender left.
+- The README shows a recorded clip for the pointer, the ping, the force ping, the no-pull control, the design studio and the context menu tools; the source WebM recordings are versioned in `wiki/videos/` and the images in `wiki/images/`.
+- Documentation media stays out of the module package: the build copies the wiki guides but skips `wiki/images/` and `wiki/videos/`.
+- Removed the `wiki/api.md` redirect stub and the `wiki/README.md` guide index; the README links the guides directly.
 
 ### Added
 

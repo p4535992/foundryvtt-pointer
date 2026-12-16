@@ -15,6 +15,8 @@ import { cleanModuleDirectory, prepareModuleDirectory } from "./clean.js";
 
 /** Asset directories synchronized alongside the runtime bundle. */
 export const STATIC_DIRECTORIES = ["lang", "templates", "assets"];
+/** Documentation media linked by the README; it stays in the repository and out of the module. */
+const WIKI_MEDIA_DIRECTORIES = new Set(["images", "videos"]);
 const BUILD_MODES = new Set(["development", "stage", "production"]);
 
 /**
@@ -36,9 +38,10 @@ async function lstat(file) {
  * @param {string} source
  * @param {string} destination
  * @param {(file: string) => Promise<Buffer>} [readBytes]
+ * @param {Set<string> | null} [skip] Directory entries to leave out of the copy
  * @returns {Promise<void>}
  */
-async function copyTree(source, destination, readBytes) {
+async function copyTree(source, destination, readBytes, skip = null) {
   const sourceStat = await lstat(source);
   const destinationStat = await lstat(destination);
   if (sourceStat?.isSymbolicLink() || destinationStat?.isSymbolicLink()) {
@@ -58,7 +61,7 @@ async function copyTree(source, destination, readBytes) {
   if (!sourceStat.isDirectory()) throw new Error(`Unsupported static resource: ${source}`);
   if (destinationStat?.isFile()) await fs.rm(destination);
   await fs.mkdir(destination, { recursive: true });
-  const names = (await fs.readdir(source)).filter((name) => !name.startsWith("."));
+  const names = (await fs.readdir(source)).filter((name) => !name.startsWith(".") && !skip?.has(name));
   const wanted = new Set(names);
   for (const existing of await fs.readdir(destination)) {
     if (!wanted.has(existing)) await fs.rm(path.join(destination, existing), { recursive: true, force: true });
@@ -206,7 +209,8 @@ export function createResourcesPlugin({
     async writeBundle() {
       await syncStaticResources({ sourceRoot, targetRoot, expectedId: id });
       for (const name of ["README.md", "CHANGELOG.md", "LICENSE", "wiki"]) {
-        await copyTree(path.join(projectRoot, name), path.join(targetRoot, name));
+        const skip = name === "wiki" ? WIKI_MEDIA_DIRECTORIES : null;
+        await copyTree(path.join(projectRoot, name), path.join(targetRoot, name), undefined, skip);
       }
       const lock = path.join(targetRoot, `${id}.lock`);
       if (mode === "production") await fs.rm(lock, { force: true });

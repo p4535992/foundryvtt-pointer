@@ -13,7 +13,7 @@ Give every player a customizable pointer and ping. Hold a key to show a cursor t
 
 Hotkeys, pings, pointers and animations are configured per user, and the GM can copy their own setup to everyone in the world.
 
-[Browse the guides](wiki/README.md) · [Explore the API](wiki/api/api.md)
+[Explore the API](wiki/api/api.md)
 
 ## Features
 
@@ -58,11 +58,33 @@ To install this module manually:
 4. Click "Install" and wait for installation to complete.
 5. Do not forget to enable the module in game using the "Manage Module" button.
 
-![](wiki/doc/pnp.gif)
-
 ## Feature overview
 
 Press buttons, stuff happens! Press a button and a pointer will follow your mouse while the button is pressed. Press another button and a stationary ping will appear at your cursor position, which disappears after some time. As GM you can even press another different button and a stationary ping will appear _and_ every player's view will get moved to that ping!
+
+Each clip below is also kept as a WebM recording in [wiki/videos](wiki/videos).
+
+### Pointer
+
+Hold the pointer control (`X` by default) and the pointer follows the mouse over the canvas:
+
+![](wiki/images/pointer.gif)
+
+### Ping
+
+Left click while the pointer is active to place a ping at the cursor position:
+
+![](wiki/images/ping.gif)
+
+### Force ping and camera control
+
+As GM, right click while the pointer is active to place a ping **and** move every player's view to it:
+
+![](wiki/images/force-ping.gif)
+
+Hold the **Ping without moving the camera** control (`N` by default) while placing the force ping to draw the ping without moving any camera, for that ping only:
+
+![](wiki/images/no-pull.gif)
 
 ### Settings menu
 
@@ -86,16 +108,18 @@ The three tools come from the former _Go to or pull player_ module and are enabl
 
 Turning a setting off removes its entry from the context menu without a reload. Foundry 14 already offers **Pull To Scene** for a single player on the Players list and **Pull Everyone** for a scene; this module adds the multi-player chooser and the follow-the-player view.
 
+![](wiki/images/context-menus.gif)
+
 ### Creating pointers and pings
 
-![](wiki/doc/design_studio.webp)
+![](wiki/images/design-studio.gif)
 
 GM view of the design studio (1). 2. Here you can choose which custom pointer you want to use as pointer or as ping. Just click on one of the checkboxes. The GM can also create new custom pointers or delete any existing one. 3. A small preview of your custom pointer. The red X in the center is the location of your mouse pointer when displaying the pointer on the canvas. This view helps to properly position your chosen image relative to your mouse pointer.
 Clicking on the canvas also lets you choose the image or video file used for the custom pointer. You can choose all file types compatible with core Foundry's canvas. 4. Configuration panel for your pointer. Configure some basic transformations, like position, rotation and add some animations.
 
 Due to core Foundry limitations it is currently only possible for users allowed to edit world settings to create and delete custom pointers. (Screenshot below)
 
-![](wiki/doc/global_settings.webp)
+![](wiki/images/global_settings.webp)
 
 _Beware that this allows them to edit most Foundry settings. It is up to you, the GM, whether you trust your players with that much power!_
 

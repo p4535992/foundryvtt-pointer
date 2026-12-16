@@ -112,8 +112,10 @@ GSAP is bundled from the `gsap` package, so the manifest declares no external `s
 | `packs-src/<pack-name>/` | Optional compendium source JSON                          | Compiled separately into the manifest's pack path |
 | `build/`                 | Development commands, Vite builds, and release packaging | Excluded from the module                          |
 | `wiki/`                  | Development and runtime documentation                    | `dist/pointer/wiki/`                              |
+| `wiki/images/`           | README images and clips                                  | Excluded from the module                          |
+| `wiki/videos/`           | README WebM recordings                                   | Excluded from the module                          |
 
-The build copies static resources explicitly. It validates that each language source is rooted under the module ID and shares that check with watch mode and the hot proxy; it does not perform text replacement inside translation values. Vite injects the validated module id as Sass `$module-id`. It does not expose the whole `src` directory as a public directory, and it does not copy JavaScript sources or pack source JSON into the distribution. README, CHANGELOG, and license notices are included.
+The build copies static resources explicitly. It validates that each language source is rooted under the module ID and shares that check with watch mode and the hot proxy; it does not perform text replacement inside translation values. Vite injects the validated module id as Sass `$module-id`. It does not expose the whole `src` directory as a public directory, and it does not copy JavaScript sources or pack source JSON into the distribution. README, CHANGELOG, and license notices are included. The wiki guides are copied without `wiki/images/` and `wiki/videos/`, which stay in the repository because the README links them.
 
 Assets imported through JavaScript or styles are emitted under `scripts/generated-assets/`. This separate namespace keeps Vite-generated files safe when the static `assets/` directory is synchronized.
 
@@ -177,6 +179,8 @@ src/
 build/                        Node.js development, build, and release scripts
 tests/                        Built-in Node test runner suites
 wiki/                         Configuration, development, runtime, and release guides
+wiki/images/                  README images and clips
+wiki/videos/                  README WebM recordings
 .github/workflows/            Checks and explicit publication workflows
 .github/RELEASE_TEMPLATE.md   English release installation section
 CHANGELOG.md                  Unreleased work and dated version history

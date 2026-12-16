@@ -132,6 +132,10 @@ Verified in that run:
 
 Foundry 14 levels follow the same rule in core: the activity handler drops the ping unless the sender's `viewedLevel` matches the receiving `canvas.level`. The lab world has one level per scene, so the level case is covered by that core check and by the unit tests, not by a separate lab run: `tests/runtime.test.js` covers the wrapper guard ("a force ping of another scene never moves the camera") and the pointer transport, and `tests/pointer-manager.test.js` covers the pointer level filter and the stop message sent on a canvas redraw. `npm run check` passes with 30 Node tests.
 
+### Documentation clips
+
+The README clips come from the demonstration scenarios in the laboratory, which run only by explicit selection and prepare a persistent **Pointer Demo** scene in the `lab-dnd5e` world. Two runs on 2026-12-16 with Foundry VTT 14.371, D&D 5e 6.1.2 and GM plus PLAYER sessions produced the artifacts `dnd5e-20261216T194822Z-5c7ae5f8` (game master view: pointer, ping, design studio, context menus) and `dnd5e-20261216T195725Z-e50aff50` (player view: force ping and no-pull control), with no page errors. The player scenarios measure the receiving canvas: the force ping moved the camera from `480,420` to `1240,300`, while the same ping placed with the no-pull control held left it at `480,420`. Each scenario records the selected viewport as WebM and exports MP4 and GIF; the clips in `wiki/images/` are re-encoded from those recordings at 640 pixels wide and 8 FPS, and the WebM recordings themselves are kept in `wiki/videos/`. The clips document the features; they do not replace the runtime checks above.
+
 ### Pointer issues
 
 Two issues of this module's tracker describe ping behavior that the core ping migration and the client setting address:

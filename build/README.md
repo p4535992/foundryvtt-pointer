@@ -47,4 +47,4 @@ Pack sources live in packs-src/&lt;pack-name&gt;/ and compiled databases live in
 
 The commands use `config.js` for project paths and module metadata. The build reuses `clean.js` to preserve development compendiums. Release preparation runs `packs.js` against its own staging directory.
 
-The [project documentation](../wiki/README.md) covers setup, configuration, and use in Foundry. Build scripts are excluded from the installed module and its release ZIP.
+The project documentation covers [configuration](../wiki/configuration.md), [development](../wiki/development.md), [runtime](../wiki/runtime.md), [releasing](../wiki/releasing.md) and [verification](../wiki/verification.md) in Foundry. Build scripts are excluded from the installed module and its release ZIP.
