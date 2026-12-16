@@ -4,6 +4,8 @@ Notable changes to this module are recorded here. Entries are curated by maintai
 
 ## [Unreleased]
 
+## [14.1.0] - 2026-12-16
+
 ### Changed
 
 - Rebuilt the project on the JavaScript and Vite module template: `src/` now holds the manifest, entry point, translations, styles, templates, assets and scripts, while `build/` holds the development, packaging and release commands.
