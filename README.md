@@ -19,7 +19,7 @@ Follow wiki/development.md#readme-guidelines for all projects based on this temp
 
 ## Summary
 
-Give every player a customizable pointer and ping. Hold a key to show a cursor that follows the mouse over the canvas, or press a button to place a ping that fades after a while. As the GM you can also move every player's view to your ping.
+Give every player a customizable pointer and ping. Hold a key to show a cursor that follows the mouse over the canvas, or press a button to place a ping that fades after a while. As the GM you can also move every player's view to your ping, jump to the scene a player is viewing and pull selected players to a scene.
 
 Hotkeys, pings, pointers and animations are configured per user, and the GM can copy their own setup to everyone in the world.
 
@@ -33,6 +33,9 @@ Hotkeys, pings, pointers and animations are configured per user, and the GM can 
 - Choose the pointer and ping designs from a shared world collection in the design studio.
 - Create, edit and delete designs, including the image or video, scale, angle, offset, tint and animations.
 - Configure the pointer, ping and force-ping controls per user, and let the GM apply their own controls to every user.
+- Jump to the scene and token a player is viewing from the Players list context menu, as GM.
+- Pull the selected players to a scene from the scene context menus, as GM.
+- Switch both game master tools on or off independently from the module settings.
 - Enable diagnostic logging for your own client from the module settings.
 
 ## Compatibility
@@ -76,7 +79,18 @@ Open **Configure Settings → PnP - Pointer and Pings! → Settings and Design S
 - **General** edits your pointer, ping and force-ping controls. The GM also finds the button that copies their own controls and selected designs to every user; players can still change them afterwards.
 - **Chooser** selects the pointer and the ping design, creates and deletes designs, and hosts the preview.
 
-The module's category in Configure Settings also contains the client **Enable debug logging** switch and the **Restore defaults** menu.
+The module's category in Configure Settings also contains the client **Enable debug logging** switch, the world switches **Go to player** and **Pull players to scene**, and the **Restore defaults** menu.
+
+### Game master tools
+
+The two game master tools come from the former _Go to or pull player_ module and are enabled by default. Both are world settings, so a GM decides for the whole table; the entries appear only for users with the Game Master role.
+
+| Setting                   | Context menu entry        | Where it appears                                          | What it does                                                                                      |
+| ------------------------- | ------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| **Go to player**          | **Go To Player**          | Players list, right-click a user                          | Moves your view to the scene that user is viewing and pans the canvas to their character's token. |
+| **Pull players to scene** | **Pull Players to Scene** | Scene navigation and scene directory, right-click a scene | Opens a chooser with the connected players and pulls the selected ones to that scene.             |
+
+Turning a setting off removes its entry from the context menu without a reload. Foundry 14 already offers **Pull To Scene** for a single player on the Players list and **Pull Everyone** for a scene; this module adds the multi-player chooser and the follow-the-player view.
 
 ### Creating pointers and pings
 
@@ -118,6 +132,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 - Thank you to [farling42](https://github.com/farling42) for the module [Pointer (fork farling42)](https://github.com/farling42/fvtt-pointer) and its bug fixes.
 - Thank you to [samulopez](https://github.com/samulopez) and [Shr1mps](https://github.com/Shr1mps) for their contributions.
 - Thank you to [Brother Sharp](https://github.com/BrotherSharper) for the Japanese translation.
+- Thank you to [p4535992](https://github.com/p4535992) for the module [Go to or pull player](https://github.com/p4535992/foundryvtt-go-to-or-pull-player), which combined [Go To Player](https://github.com/theripper93/go-to-player) by theripper93 and [Pull players to scene](https://github.com/Mr-Byte/pull-players-to-scene) by Mr-Byte; its two game master tools are integrated here.
 
 ## Attribution
 

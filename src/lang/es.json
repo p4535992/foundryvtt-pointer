@@ -43,6 +43,14 @@
           "hint": "A todos los usuarios se les configurarán tus ajustes tanto de teclas como de puntero y notificación. ¡Esto no impedirá que los jugadores puedan después vover a cambiar los ajustes!"
         }
       },
+      "GoToPlayer": {
+        "Name": "Ir al jugador",
+        "Hint": "Añade la entrada \"Ir al jugador\" al menú contextual de la lista de jugadores. Mueve tu vista a la escena y al token del usuario seleccionado. Solo para el director de juego."
+      },
+      "PullPlayers": {
+        "Name": "Traer jugadores a la escena",
+        "Hint": "Añade la entrada \"Traer jugadores a la escena\" a los menús contextuales de las escenas. Trae los jugadores seleccionados a esa escena. Solo para el director de juego."
+      },
       "Designer": {
         "Graphic": "Gráfico",
         "Scale": {
@@ -103,6 +111,16 @@
         "degree": "gr.",
         "seconds": "s"
       }
+    },
+    "ContextMenu": {
+      "GoToPlayer": "Ir al jugador",
+      "PullPlayers": "Traer jugadores a la escena"
+    },
+    "PullPlayers": {
+      "Title": "Traer jugadores a {scene}",
+      "Prompt": "Elige los jugadores que quieres traer a esta escena.",
+      "Submit": "Traer jugadores seleccionados",
+      "Empty": "No hay otros jugadores conectados."
     }
   }
 }

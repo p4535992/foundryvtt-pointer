@@ -99,13 +99,15 @@ test("init registers settings, the design studio, the API and the query handlers
   onInit();
 
   assert.equal(moduleRecord.api, moduleApi);
-  assert.deepEqual(registered.map((entry) => entry.key).sort(), ["collection", "debug"]);
+  assert.deepEqual(registered.map((entry) => entry.key).sort(), ["collection", "debug", "goToPlayer", "pullPlayers"]);
   assert.deepEqual(menus.map((entry) => entry.key).sort(), ["design-studio", "resetDefaults"]);
   assert.equal(typeof queries[`${MODULE_ID}.getStatus`], "function");
   assert.equal(typeof queries[`${MODULE_ID}.compat-getStatus`], "function");
   assert.equal(typeof helpers[`${MODULE_ID}-t`], "function");
   assert.equal(typeof hookHandlers.get("renderSettingsConfig"), "function");
   assert.equal(typeof hookHandlers.get("canvasReady"), "function");
+  assert.equal(typeof hookHandlers.get("getUserContextOptions"), "function");
+  assert.equal(typeof hookHandlers.get("getSceneContextOptions"), "function");
   assert.equal(moduleApi.ready, false);
   assert.equal(moduleRecord.socket, true);
 });
@@ -122,6 +124,7 @@ test("ready loads templates, exposes the socket service and resolves readiness",
     `${MODULE_PATH}/templates/module-settings.hbs`,
     `${MODULE_PATH}/templates/pointer-settings.hbs`,
     `${MODULE_PATH}/templates/designer.hbs`,
+    `${MODULE_PATH}/templates/pull-players.hbs`,
   ]);
   assert.equal(moduleRecord.socket, moduleApi.socket);
   assert.equal(moduleRecord.socket.active, true);

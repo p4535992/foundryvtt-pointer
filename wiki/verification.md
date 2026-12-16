@@ -8,7 +8,7 @@ The validation gates for the current source are:
 
 - ESLint for JavaScript and a source-contract check for JSON, the three identity files, literal constants, version equality, and the translation layout.
 - Prettier formatting checks using the repository's configuration.
-- Behavioral tests with the built-in Node test runner for the module lifecycle, settings registration, API readiness, query registration and the realtime pointer transport.
+- Behavioral tests with the built-in Node test runner for the module lifecycle, settings registration, API readiness, query registration, context menu hooks and the realtime pointer transport.
 - A production Vite build and distribution validation, including structural language namespaces, injected Sass identity, and reusable settings resources.
 - An isolated release build, exact-tag manifest validation, ZIP layout and checksum checks, and byte-for-byte comparison of both manifest copies.
 
@@ -43,6 +43,21 @@ Verified in that run:
 That run found three defects that only appear on Foundry 14 and are fixed in the source: an HTML entity inside a Handlebars subexpression that the core parser rejects, the removed `game.keyboard.zoomKeys` property, and a numeric tint merged into the stored design when a user colour changes.
 
 Not yet covered by a recorded run: the GM force ping moving the player view, the GM action that applies settings to every user, container recreation after a scene change, video pointer sources, locales other than English, and systems other than D&D 5e.
+
+### Game master tools run
+
+A second run on 2026-12-16 with the same Foundry VTT 14.371, D&D 5e 6.1.2 and GM plus PLAYER sessions covered the two game master tools integrated from the former _Go to or pull player_ module:
+
+- Both world settings exist and default to `true`.
+- The GM Players list menu contains **Go To Player**; the scene navigation menu and the scene directory menu contain **Pull Players to Scene**. A player client sees neither entry.
+- Setting both world settings to `false` removes the entries from the next menu opening without a reload, and restoring them brings the entries back.
+- **Pull Players to Scene** opens the chooser with the scene name, the connected other player, the checkbox and the submit button; submitting calls `scene.pullUsers([playerId])` and closes the window.
+- **Go To Player** on the current scene pans to the token of the user's character (`canvas.animatePan` with the token centre and scale `1`).
+- **Go To Player** while the other client views a different scene switches the GM canvas to that scene; both clients were returned to the original scene afterwards.
+
+That run found one defect, fixed in the source: the entries were added to the menu only when the setting was enabled while the hook ran, so turning a setting off did not hide the entry until the Players list or scene navigation re-rendered. Both entries now read the setting in their `visible` callback.
+
+The chooser was exercised with one connected player. Pulling several players at once, the chooser with no other connected player, and the pan after a scene switch to a scene that contains the user's token were not separately recorded.
 
 Before setting `compatibility.verified` for a release of this layout, complete the remaining [runtime smoke tests](runtime.md#runtime-smoke-test) on the target build and record the exact build, the system and version, and the client roles used.
 

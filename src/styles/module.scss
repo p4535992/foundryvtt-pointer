@@ -52,6 +52,67 @@
         opacity: 0.7;
     }
 
+    &.pull-players {
+        .pull-players {
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        .pull-players__scene {
+            display: grid;
+            gap: 0.4rem;
+
+            h3 {
+                margin: 0;
+                border: 0;
+            }
+        }
+
+        .pull-players__thumb {
+            width: 100%;
+            max-height: 6rem;
+            object-fit: cover;
+            border: 0;
+            border-radius: 0.3rem;
+        }
+
+        .pull-players__prompt,
+        .pull-players__empty {
+            margin: 0;
+            line-height: 1.4;
+        }
+
+        .pull-players__users {
+            display: grid;
+            gap: 0.3rem;
+            max-height: 12rem;
+            overflow-y: auto;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .pull-players__user label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.3rem 0.4rem;
+            border: 1px solid var(--color-border-light-primary, #8a789b);
+            border-radius: 0.3rem;
+            cursor: pointer;
+        }
+
+        .pull-players__name {
+            border-left: 0.4rem solid var(--user-color, transparent);
+            padding-left: 0.4rem;
+            line-height: 1.2;
+        }
+
+        .form-footer {
+            margin: 0;
+        }
+    }
+
     &.pointer-settings {
         --border-color: #666;
         --div-border-color: #6666;

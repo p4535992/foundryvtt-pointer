@@ -17,6 +17,9 @@ Notable changes to this module are recorded here. Entries are curated by maintai
 - A public module API at `game.modules.get("pointer").api` with readiness, status, settings access and a native Foundry query service.
 - A client debug setting, a settings reset menu and an issue-tracker link in Foundry's settings.
 - Optional libWrapper integration with the attributed fallback shim.
+- The **Go To Player** game master entry in the Players list context menu, which moves the GM view to the scene and token another user is viewing.
+- The **Pull Players to Scene** game master entry in the scene navigation and scene directory context menus, with a chooser that pulls the selected players to that scene through Foundry's `scene.pullUsers`.
+- The world settings **Go to player** and **Pull players to scene**, both enabled by default, which show or hide the two context menu entries without a reload.
 
 ### Removed
 

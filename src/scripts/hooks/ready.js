@@ -18,6 +18,7 @@ export async function onReady() {
     `${MODULE_PATH}/templates/module-settings.hbs`,
     `${MODULE_PATH}/templates/pointer-settings.hbs`,
     `${MODULE_PATH}/templates/designer.hbs`,
+    `${MODULE_PATH}/templates/pull-players.hbs`,
   ]);
   moduleSocket.activate();
   try {

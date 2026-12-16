@@ -43,6 +43,14 @@
           "hint": "All users will get your hotkey settings as well as your selected ping and pointer. This will not stop your players from changing these settings afterwards!"
         }
       },
+      "GoToPlayer": {
+        "Name": "Go to player",
+        "Hint": "Adds a \"Go To Player\" entry to the Players list context menu. It moves your view to the scene and token of the selected user. Game master only."
+      },
+      "PullPlayers": {
+        "Name": "Pull players to scene",
+        "Hint": "Adds a \"Pull Players to Scene\" entry to scene context menus. It pulls the selected players to that scene. Game master only."
+      },
       "Designer": {
         "Graphic": "Graphic",
         "Scale": {
@@ -103,6 +111,16 @@
         "degree": "deg.",
         "seconds": "s"
       }
+    },
+    "ContextMenu": {
+      "GoToPlayer": "Go To Player",
+      "PullPlayers": "Pull Players to Scene"
+    },
+    "PullPlayers": {
+      "Title": "Pull Players to {scene}",
+      "Prompt": "Choose the players to pull to this scene.",
+      "Submit": "Pull Selected Players",
+      "Empty": "No other players are connected."
     }
   }
 }

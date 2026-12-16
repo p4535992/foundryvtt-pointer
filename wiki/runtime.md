@@ -17,6 +17,9 @@ The runtime is JavaScript ES modules targeting Foundry VTT 14. Foundry loads the
 | `src/scripts/socket/socketlib-proxy.js`        | Opt-in socketlib-style instance methods over the native service                          |
 | `src/scripts/settings.js`                      | Settings registration, client debug access and the issue-tracker link                    |
 | `src/scripts/settings-reset.js`                | Reset the module's visible settings                                                      |
+| `src/scripts/context-menus.js`                 | Game master entries in the Players list and scene context menus                          |
+| `src/scripts/go-to-player.js`                  | Follow the scene and token another user is viewing                                       |
+| `src/scripts/pull-players.js`                  | Open the player chooser for a scene                                                      |
 | `src/scripts/handlebars-helpers.js`            | Module-scoped template helper registration during init                                   |
 | `src/scripts/logger.js`                        | Module diagnostics and user-facing error reporting                                       |
 | `src/scripts/pointer-defaults.js`              | Authored designs and control defaults                                                    |
@@ -26,10 +29,11 @@ The runtime is JavaScript ES modules targeting Foundry VTT 14. Foundry loads the
 | `src/scripts/pixi/container.js`                | Per-user containers on the canvas                                                        |
 | `src/scripts/applications/module-settings.js`  | `ModuleSettingsApplication`                                                              |
 | `src/scripts/applications/pointer-settings.js` | `PointerSettingsMenu` design studio                                                      |
+| `src/scripts/applications/pull-players.js`     | `PullPlayersApplication` player chooser                                                  |
 | `src/scripts/wrappers.js`                      | Optional libWrapper registrations; empty by default                                      |
 | `src/scripts/lib/libwrapper-shim.js`           | Attributed, limited libWrapper fallback                                                  |
 | `src/lang/`                                    | Translation JSON authored under the `__MODULE_ID__` root                                 |
-| `src/templates/`                               | Diagnostics, design studio and designer templates                                        |
+| `src/templates/`                               | Diagnostics, design studio, designer and player chooser templates                        |
 | `src/styles/module.scss`                       | Styles scoped using injected `$module-id`                                                |
 | `src/assets/`                                  | Static assets, including the module icon and the design artwork                          |
 
@@ -45,11 +49,11 @@ Release packaging preserves the source version and generates release URLs. The A
 
 ## Initialization and readiness
 
-| Stage   | Work                                                                                                                                    |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `init`  | Register the settings and the design studio menu, attach `ModuleApi`, register named query handlers, register helpers and pointer hooks |
-| `setup` | Read persisted settings, configure module logging, and register explicitly configured wrappers                                          |
-| `ready` | Preload the templates, activate the socket service, expose its runtime alias, install the pointer controls, and resolve readiness       |
+| Stage   | Work                                                                                                                                                   |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `init`  | Register the settings and the design studio menu, attach `ModuleApi`, register named query handlers, register helpers, pointer hooks and context menus |
+| `setup` | Read persisted settings, configure module logging, and register explicitly configured wrappers                                                         |
+| `ready` | Preload the templates, activate the socket service, expose its runtime alias, install the pointer controls, and resolve readiness                      |
 
 Foundry does not await promises returned by hook callbacks. The API therefore owns a `whenReady` promise. Add new asynchronous startup work to this sequence before marking the module ready.
 
@@ -196,6 +200,20 @@ Foundry 14 reads the ApplicationV2 form options `handler`, `submitOnChange` and 
 
 Write Handlebars subexpressions inside HTML attributes with single-quoted string arguments, for example `title="{{pointer-t 'General.delete'}}"`. Prettier escapes double quotes to `&quot;` when it formats a double-quoted attribute, and Foundry's Handlebars parser rejects that entity inside an expression.
 
+## Game master context menus
+
+`context-menus.js` registers two entries during init. Foundry 14 builds the Players list menu entries once per application and calls the hook with the application and the mutable entry list, so the module pushes its entry once and reads the world setting inside `visible` instead of when the hook runs. Toggling **Go to player** or **Pull players to scene** therefore hides or shows the entry the next time the menu opens, without a reload.
+
+| Hook                     | Fired by                                          | Entry                             | Target data              |
+| ------------------------ | ------------------------------------------------- | --------------------------------- | ------------------------ |
+| `getUserContextOptions`  | Players list, selector `.player`                  | `pointer.ContextMenu.GoToPlayer`  | `target.dataset.userId`  |
+| `getSceneContextOptions` | Scene navigation, selector `.scene`               | `pointer.ContextMenu.PullPlayers` | `target.dataset.sceneId` |
+| `getSceneContextOptions` | Scene directory, `.directory-item[data-entry-id]` | `pointer.ContextMenu.PullPlayers` | `target.dataset.entryId` |
+
+Entries use the Foundry 14 shape `{ label, icon, visible(target), onClick(event, target) }`; `label` is localized by the context menu, `visible` receives the HTML element and `onClick` receives the pointer event and that element. Both entries require the Game Master role. The pre-14 hooks `getSceneNavigationContext` and `getSceneDirectoryEntryContext` no longer exist in Foundry 14.
+
+`goToPlayer(userId)` reads `user.viewedScene`, switches the canvas with `scene.view()` when needed and pans to the token whose actor matches `user.character` once `canvasReady` fires. When the user already views the current scene it pans immediately. `openPullPlayers(sceneId)` renders `PullPlayersApplication`, an ApplicationV2 form with `templates/pull-players.hbs`, which lists the active users other than the caller. On submit the form handler reads the checked names and calls `scene.pullUsers(userIds)`, the Foundry 14 API that emits the core `pullToScene` socket for each active user.
+
 ## Settings application, localization, and styles
 
 `ModuleSettingsApplication` uses Foundry's [ApplicationV2](https://foundryvtt.com/api/v14/classes/foundry.applications.api.ApplicationV2.html) with `HandlebarsApplicationMixin`. It renders `templates/module-settings.hbs`, shows the module identity and current debug state, and changes the real debug setting through `game.settings`.
@@ -243,6 +261,7 @@ Use a licensed Foundry installation and a disposable world. Record the exact Fou
 7. Repeat as a player. Confirm the player sees the GM's pointer and pings, that the GM sees the player's pointer and pings, and that the GM force-ping moves the player's view.
 8. Change the controls in the design studio, confirm the old listeners stop working, and use the GM action to apply the GM's settings to every user.
 9. Change the scene and confirm the pointer and ping containers are recreated without console errors.
-10. Rename a test copy through the three identity files, rebuild, and verify translated keys, style scoping, template paths, API identity, and query names. Test translation/style changes in watch and hot mode.
+10. As GM, right-click a player in the Players list and use **Go To Player**; confirm the entry is missing for a player client. Right-click a scene in the navigation and in the scene directory and confirm **Pull Players to Scene** opens the chooser and pulls the selected players. Disable both world settings and confirm the entries disappear without a reload.
+11. Rename a test copy through the three identity files, rebuild, and verify translated keys, style scoping, template paths, API identity, and query names. Test translation/style changes in watch and hot mode.
 
 Controlled Node tests do not establish real Foundry socket delivery, caller context, rendering, browser timeouts, multiplayer behavior, or runtime alias compatibility. Complete those checks on the installed package.

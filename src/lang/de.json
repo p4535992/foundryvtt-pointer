@@ -43,6 +43,14 @@
           "hint": "Alle Benutzer verwenden auch diese Tastenkombinationen, Ping -und Zeigereinstellungen. Spieler dürfen anschließend diese Einstellungen nicht selbst ändern!"
         }
       },
+      "GoToPlayer": {
+        "Name": "Zum Spieler gehen",
+        "Hint": "Fügt dem Kontextmenü der Spielerliste den Eintrag \"Zum Spieler gehen\" hinzu. Er bewegt deine Ansicht zur Szene und zum Token des ausgewählten Benutzers. Nur für die Spielleitung."
+      },
+      "PullPlayers": {
+        "Name": "Spieler in die Szene ziehen",
+        "Hint": "Fügt den Szenen-Kontextmenüs den Eintrag \"Spieler in die Szene ziehen\" hinzu. Er zieht die ausgewählten Spieler in diese Szene. Nur für die Spielleitung."
+      },
       "Designer": {
         "Graphic": "Grafik",
         "Scale": {
@@ -103,6 +111,16 @@
         "degree": "Grad",
         "seconds": "s"
       }
+    },
+    "ContextMenu": {
+      "GoToPlayer": "Zum Spieler gehen",
+      "PullPlayers": "Spieler in die Szene ziehen"
+    },
+    "PullPlayers": {
+      "Title": "Spieler nach {scene} ziehen",
+      "Prompt": "Wähle die Spieler, die in diese Szene gezogen werden sollen.",
+      "Submit": "Ausgewählte Spieler ziehen",
+      "Empty": "Es sind keine weiteren Spieler verbunden."
     }
   }
 }

@@ -1,0 +1,29 @@
+<div class="pull-players">
+    <header class="pull-players__scene">
+        {{#if scene.thumb}}
+        <img class="pull-players__thumb" src="{{ scene.thumb }}" alt="" />
+        {{/if}}
+        <h3>{{ scene.name }}</h3>
+    </header>
+    {{#if users.length}}
+    <p class="pull-players__prompt">{{localize labels.prompt}}</p>
+    <ol class="pull-players__users">
+        {{#each users}}
+        <li class="pull-players__user">
+            <label>
+                <input type="checkbox" name="users.{{ id }}" />
+                <span class="pull-players__name" style="--user-color: {{ color }}">{{ name }}</span>
+            </label>
+        </li>
+        {{/each}}
+    </ol>
+    <footer class="form-footer">
+        <button type="submit" class="pull-players__submit">
+            <i class="fa-solid fa-diamond-turn-right" aria-hidden="true"></i>
+            {{localize labels.submit}}
+        </button>
+    </footer>
+    {{else}}
+    <p class="pull-players__empty">{{localize labels.empty}}</p>
+    {{/if}}
+</div>

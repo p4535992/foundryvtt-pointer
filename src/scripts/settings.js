@@ -13,6 +13,8 @@ import { registerResetMenu } from "./settings-reset.js";
 export const SETTING_KEYS = Object.freeze({
   debug: "debug",
   collection: "collection",
+  goToPlayer: "goToPlayer",
+  pullPlayers: "pullPlayers",
 });
 
 /**
@@ -90,6 +92,25 @@ export function registerSettings() {
      */
     onChange: (debug) => configureLogging({ debug }),
   });
+
+  game.settings.register(MODULE_ID, SETTING_KEYS.goToPlayer, {
+    name: translationKey("Settings.GoToPlayer.Name"),
+    hint: translationKey("Settings.GoToPlayer.Hint"),
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+  });
+
+  game.settings.register(MODULE_ID, SETTING_KEYS.pullPlayers, {
+    name: translationKey("Settings.PullPlayers.Name"),
+    hint: translationKey("Settings.PullPlayers.Hint"),
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+  });
+
   registerResetMenu();
   Hooks.on("renderSettingsConfig", addIssueTrackerLink);
 }
@@ -119,4 +140,20 @@ export function getDebugEnabled() {
 export async function setDebugEnabled(enabled) {
   if (typeof enabled !== "boolean") throw new TypeError("The debug setting must be a boolean.");
   return game.settings.set(MODULE_ID, SETTING_KEYS.debug, enabled);
+}
+
+/**
+ * Read whether the game master's "Go To Player" menu entry is enabled.
+ * @returns {boolean}
+ */
+export function isGoToPlayerEnabled() {
+  return game.settings.get(MODULE_ID, SETTING_KEYS.goToPlayer);
+}
+
+/**
+ * Read whether the game master's "Pull Players to Scene" menu entry is enabled.
+ * @returns {boolean}
+ */
+export function isPullPlayersEnabled() {
+  return game.settings.get(MODULE_ID, SETTING_KEYS.pullPlayers);
 }
