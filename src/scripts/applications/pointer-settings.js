@@ -344,16 +344,10 @@ export class PointerSettingsMenu extends foundry.applications.api.HandlebarsAppl
     data.isGM = game.user.isGM;
 
     if (!this.tabGroups.primary) {
-      this.tabGroups.primary = "info";
+      this.tabGroups.primary = "general";
     }
 
     data.tabs = {
-      info: {
-        id: "info",
-        group: "primary",
-        label: "Info",
-        cssClass: this.tabGroups.primary === "info" ? "active" : "",
-      },
       general: {
         id: "general",
         group: "primary",

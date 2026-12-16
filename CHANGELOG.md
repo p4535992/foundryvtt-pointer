@@ -42,6 +42,7 @@ Notable changes to this module are recorded here. Entries are curated by maintai
 ### Removed
 
 - The unused Svelte, TyphonJS, Font Awesome, Moment and Rollup build dependencies, the legacy `utils/` scripts and the Gulp backup directory.
+- The obsolete info tab of the settings window, which announced a Pointer v2 rename that no longer applies; the controls tab is now the first tab.
 
 ### Fixed
 

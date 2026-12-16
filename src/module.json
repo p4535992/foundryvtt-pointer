@@ -56,8 +56,8 @@
   "url": "https://github.com/p4535992/foundryvtt-pointer",
   "manifest": "https://github.com/p4535992/foundryvtt-pointer/releases/latest/download/module.json",
   "download": "https://github.com/p4535992/foundryvtt-pointer/releases/download/14.1.0/module.zip",
-  "license": "https://github.com/p4535992/foundryvtt-pointer/blob/master/LICENSE",
-  "readme": "https://github.com/p4535992/foundryvtt-pointer/blob/master/README.md",
+  "license": "https://github.com/p4535992/foundryvtt-pointer/blob/main/LICENSE",
+  "readme": "https://github.com/p4535992/foundryvtt-pointer/blob/main/README.md",
   "bugs": "https://github.com/p4535992/foundryvtt-pointer/issues",
   "changelog": "https://github.com/p4535992/foundryvtt-pointer/releases",
   "media": []
