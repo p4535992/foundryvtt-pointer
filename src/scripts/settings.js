@@ -12,6 +12,7 @@ import { registerResetMenu } from "./settings-reset.js";
 /** Module-scoped settings keys. */
 export const SETTING_KEYS = Object.freeze({
   debug: "debug",
+  pingPull: "pingPull",
   collection: "collection",
   goToPlayer: "goToPlayer",
   pullPlayers: "pullPlayers",
@@ -94,6 +95,15 @@ export function registerSettings() {
     onChange: (debug) => configureLogging({ debug }),
   });
 
+  game.settings.register(MODULE_ID, SETTING_KEYS.pingPull, {
+    name: translationKey("Settings.PingPull.Name"),
+    hint: translationKey("Settings.PingPull.Hint"),
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: true,
+  });
+
   game.settings.register(MODULE_ID, SETTING_KEYS.goToPlayer, {
     name: translationKey("Settings.GoToPlayer.Name"),
     hint: translationKey("Settings.GoToPlayer.Hint"),
@@ -150,6 +160,14 @@ export function getDebugEnabled() {
 export async function setDebugEnabled(enabled) {
   if (typeof enabled !== "boolean") throw new TypeError("The debug setting must be a boolean.");
   return game.settings.set(MODULE_ID, SETTING_KEYS.debug, enabled);
+}
+
+/**
+ * Read whether a force ping may move this client's camera.
+ * @returns {boolean}
+ */
+export function isPingPullEnabled() {
+  return game.settings.get(MODULE_ID, SETTING_KEYS.pingPull);
 }
 
 /**

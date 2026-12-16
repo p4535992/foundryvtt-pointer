@@ -16,7 +16,7 @@ Keep versions as strict unprefixed SemVer, such as `14.0.0` or `14.0.1-rc.1`. Ru
 
 `npm run rename-module` updates those three files and the generated lockfile root metadata. It supports `--id`, `--title`, `--version`, `--description`, `--repository`, and `--dry-run`. It does not rewrite unrelated source or historical documentation. When editing by hand, regenerate `package-lock.json` after changing package metadata.
 
-Source translation JSON uses `__MODULE_ID__` as its root key. `build/identity.js` transforms that root structurally for builds, watch synchronization, and hot responses. Translation text remains authored text. Sass receives `$module-id` from Vite; the source selector `.#{$module-id}` scopes the module styles. Neither mechanism requires renaming templates or application classes.
+Source translation JSON is rooted under the module ID (`pointer`). `build/identity.js` validates that root for builds, watch synchronization, and hot responses and re-emits the same structure. Translation text remains authored text. Sass receives `$module-id` from Vite; the source selector `.#{$module-id}` scopes the module styles. Neither mechanism requires renaming templates or application classes.
 
 The package entry is `main: "module.js"`, and package license metadata is `"SEE LICENSE IN LICENSE"`. Foundry loads the entry listed in `esmodules`. The distribution includes the [project license](../LICENSE) and the [license notices in the README](../README.md#license).
 

@@ -30,6 +30,7 @@ Hotkeys, pings, pointers and animations are configured per user, and the GM can 
 - Show a pointer that follows the mouse while its control is held, with an optional animation.
 - Place a ping at the cursor position, with a configurable lifetime and animation.
 - Move every player's view to a ping when the GM uses the force-ping control.
+- Keep your own camera still on force pings with the client **Move camera on force ping** switch, or keep every camera still for a single force ping by holding the **Ping without moving the camera** keybinding.
 - Choose the pointer and ping designs from a shared world collection in the design studio.
 - Create, edit and delete designs, including the image or video, scale, angle, offset, tint and animations.
 - Configure the pointer, ping and force-ping controls per user in the design studio or in Foundry's **Configure Controls** screen, and let the GM apply their own controls to every user.
@@ -45,13 +46,13 @@ Foundry Virtual Tabletop 14 (verified on build 14.371). The module has no requir
 
 ## Default controls
 
-| Action                   | Default control | Notes                                                                                           |
-| ------------------------ | --------------- | ----------------------------------------------------------------------------------------------- |
-| Pointer                  | `X` (hold)      | The pointer follows the mouse while the control is held and the cursor is over the canvas.      |
-| Ping                     | Left click      | Only while the pointer is active, because **Ping only when pointer is active?** starts enabled. |
-| Move player view on ping | Right click     | Game master only. Places a ping and moves every player's view to it.                            |
+| Action                   | Default control | Notes                                                                                                                           |
+| ------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Pointer                  | `X` (hold)      | The pointer follows the mouse while the control is held and the cursor is over the canvas.                                      |
+| Ping                     | Left click      | Only while the pointer is active, because **Ping only when pointer is active?** starts enabled.                                 |
+| Move player view on ping | Right click     | Game master only. Places a ping and moves every player's view to it, unless that client disabled **Move camera on force ping**. |
 
-Every user can change these controls and choose a different pointer and ping design in the design studio. Keyboard controls also appear in Foundry's **Configure Controls** screen under **PnP - Pointer and Pings!**: the pointer action is bound to `X` there, while the ping and force-ping actions start unbound because their default controls are mouse buttons. A key assigned in Configure Controls replaces the stored control of that action; mouse buttons are chosen in the design studio. The pointer requires the **Show Cursor** permission and pings require **Ping Canvas**, as they do in Foundry core. The module ships English, Spanish, German, Japanese and Italian translations.
+Every user can change these controls and choose a different pointer and ping design in the design studio. Keyboard controls also appear in Foundry's **Configure Controls** screen under **PnP - Pointer and Pings!**: the pointer action is bound to `X` there, while the ping and force-ping actions start unbound because their default controls are mouse buttons. A key assigned in Configure Controls replaces the stored control of that action; mouse buttons are chosen in the design studio. The GM-only **Ping without moving the camera** action is bound to `N`: while it is held, a force ping is drawn without moving any player's view, for that ping only. The pointer requires the **Show Cursor** permission and pings require **Ping Canvas**, as they do in Foundry core. The module ships English, Spanish, German, Japanese and Italian translations.
 
 ## Installation
 
@@ -80,7 +81,7 @@ Open **Configure Settings → PnP - Pointer and Pings! → Settings and Design S
 - **General** edits your pointer, ping and force-ping controls. The GM also finds the button that copies their own controls and selected designs to every user; players can still change them afterwards.
 - **Chooser** selects the pointer and the ping design, creates and deletes designs, and hosts the preview.
 
-The module's category in Configure Settings also contains the client **Enable debug logging** switch, the world switches **Go to player**, **Pull players to scene** and **Where is my token**, and the **Restore defaults** menu.
+The module's category in Configure Settings also contains the client switches **Enable debug logging** and **Move camera on force ping**, the world switches **Go to player**, **Pull players to scene** and **Where is my token**, and the **Restore defaults** menu. **Move camera on force ping** is enabled by default; disabled, a force ping only shows the ping on that client without moving its camera.
 
 ### Context menu tools
 

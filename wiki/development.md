@@ -113,7 +113,7 @@ GSAP is bundled from the `gsap` package, so the manifest declares no external `s
 | `build/`                 | Development commands, Vite builds, and release packaging | Excluded from the module                          |
 | `wiki/`                  | Development and runtime documentation                    | `dist/pointer/wiki/`                              |
 
-The build copies static resources explicitly. It transforms the `__MODULE_ID__` language root structurally and shares that transformation with watch mode and the hot proxy; it does not perform text replacement inside translation values. Vite injects the validated module id as Sass `$module-id`. It does not expose the whole `src` directory as a public directory, and it does not copy JavaScript sources or pack source JSON into the distribution. README, CHANGELOG, and license notices are included.
+The build copies static resources explicitly. It validates that each language source is rooted under the module ID and shares that check with watch mode and the hot proxy; it does not perform text replacement inside translation values. Vite injects the validated module id as Sass `$module-id`. It does not expose the whole `src` directory as a public directory, and it does not copy JavaScript sources or pack source JSON into the distribution. README, CHANGELOG, and license notices are included.
 
 Assets imported through JavaScript or styles are emitted under `scripts/generated-assets/`. This separate namespace keeps Vite-generated files safe when the static `assets/` directory is synchronized.
 
@@ -126,7 +126,7 @@ src/
   module.json                 Package metadata and module identity
   module.js                   Styles and lifecycle entry point
   lang/
-    en.json                   English strings under __MODULE_ID__
+    en.json                   English strings under pointer
     de.json                   German strings
     es.json                   Spanish strings
     ja.json                   Japanese strings

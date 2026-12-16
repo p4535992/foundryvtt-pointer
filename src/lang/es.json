@@ -1,5 +1,5 @@
 {
-  "__MODULE_ID__": {
+  "pointer": {
     "Settings": {
       "Name": "Elija las teclas de activación, notificación y puntero",
       "Button": "Ajustes y Diseño",
@@ -54,6 +54,10 @@
       "WhereIsMyToken": {
         "Name": "¿Dónde está mi token?",
         "Hint": "Añade la entrada \"¿Dónde está mi token?\" a tu propia entrada de la lista de jugadores. Abre la escena que contiene uno de tus tokens y pregunta cuál cuando varias escenas coinciden."
+      },
+      "PingPull": {
+        "Name": "Mover la cámara con el force ping",
+        "Hint": "Si está activado, un force ping mueve tu cámara al lugar señalado. Desactívalo para mostrar solo el ping."
       },
       "Designer": {
         "Graphic": "Gráfico",
@@ -145,6 +149,10 @@
       "ForcePing": {
         "Name": "Notificar y mover la vista de los jugadores",
         "Hint": "Coloca la notificación personalizada y mueve la vista de todos los jugadores hasta ella. Solo para el director de juego."
+      },
+      "NoPull": {
+        "Name": "Notificar sin mover la cámara",
+        "Hint": "Mantén pulsado mientras colocas una notificación forzada para dibujarla sin mover la vista de ningún jugador. Solo para el director de juego."
       }
     }
   }

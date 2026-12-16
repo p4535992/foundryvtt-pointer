@@ -12,6 +12,7 @@ export const CONTROL_ACTIONS = Object.freeze({
   pointer: "pointer",
   ping: "ping",
   forcePing: "forcePing",
+  noPull: "noPull",
 });
 
 /** Stored modifier names mapped to Foundry's keybinding modifiers. */
@@ -38,6 +39,7 @@ const MODIFIER_CODES = Object.freeze({
 let controls;
 let pointerManager;
 let pointerActive = false;
+let suppressPull = false;
 
 /**
  * Register the module's actions in Foundry's Configure Controls screen.
@@ -65,6 +67,16 @@ export function registerKeybindings() {
     editable: [],
     onDown: onKeyForcePing,
   });
+  game.keybindings.register(MODULE_ID, CONTROL_ACTIONS.noPull, {
+    name: translationKey("Keybindings.NoPull.Name"),
+    hint: translationKey("Keybindings.NoPull.Hint"),
+    restricted: true,
+    editable: [{ key: "KeyN", modifiers: [] }],
+    onDown: onKeyNoPullDown,
+    onUp: onKeyNoPullUp,
+  });
+  // A key released while the window is unfocused never reaches Foundry's keyup handler.
+  globalThis.window?.addEventListener?.("blur", resetNoPull);
 }
 
 /**
@@ -314,7 +326,7 @@ function stopPointer() {
 
 /**
  * Place a ping with the local manager.
- * @param {{force?: boolean}} [options]
+ * @param {{force?: boolean, pull?: boolean}} [options]
  * @returns {void}
  */
 function placePing(options) {
@@ -358,8 +370,35 @@ function onKeyPing() {
  */
 function onKeyForcePing() {
   if (!pingAllowed() || !canPing()) return false;
-  placePing({ force: true });
+  placePing({ force: true, pull: !suppressPull });
   return true;
+}
+
+/**
+ * Keep the camera still for the force pings placed while the key is held.
+ * @returns {boolean}
+ */
+function onKeyNoPullDown() {
+  suppressPull = true;
+  return true;
+}
+
+/**
+ * Restore the camera pull of force pings when the key is released.
+ * @returns {boolean}
+ */
+function onKeyNoPullUp() {
+  if (!suppressPull) return false;
+  suppressPull = false;
+  return true;
+}
+
+/**
+ * Clear the held no-pull state when the window loses focus before the key is released.
+ * @returns {void}
+ */
+function resetNoPull() {
+  suppressPull = false;
 }
 
 /**
@@ -422,7 +461,7 @@ function onMousePing(event) {
 function onMouseForcePing(event) {
   if (!pingAllowed()) return;
   if (!matchesMouse(event, controls?.force)) return;
-  placePing({ force: true });
+  placePing({ force: true, pull: !suppressPull });
 }
 
 /**

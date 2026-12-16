@@ -1,5 +1,5 @@
 {
-  "__MODULE_ID__": {
+  "pointer": {
     "Settings": {
       "Name": "Scegli i tuoi tasti, ping e puntatore!",
       "Button": "Impostazioni e studio di progettazione",
@@ -54,6 +54,10 @@
       "WhereIsMyToken": {
         "Name": "Dov'è il mio token",
         "Hint": "Aggiunge la voce \"Dov'è il mio token\" al menu contestuale della tua voce nell'elenco dei giocatori. Apre la scena che contiene uno dei tuoi token e chiede quale quando più scene corrispondono."
+      },
+      "PingPull": {
+        "Name": "Sposta la camera sul force ping",
+        "Hint": "Se attivo, un force ping sposta la camera sul punto indicato. Disattivalo per mostrare solo il ping."
       },
       "Designer": {
         "Graphic": "Grafica",
@@ -145,6 +149,10 @@
       "ForcePing": {
         "Name": "Ping con spostamento della vista",
         "Hint": "Posiziona il ping personalizzato e sposta la vista di tutti i giocatori su di esso. Solo per il game master."
+      },
+      "NoPull": {
+        "Name": "Ping senza spostare la camera",
+        "Hint": "Tieni premuto mentre piazzi un ping forzato per disegnarlo senza spostare la vista di nessun giocatore. Solo per il game master."
       }
     }
   }

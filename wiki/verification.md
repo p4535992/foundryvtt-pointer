@@ -100,6 +100,33 @@ Two open issues of the former _Go to or pull player_ module describe the behavio
 
 The unit tests in `tests/runtime.test.js` cover the chooser context and submit: active players other than the caller, the character pre-selection, `scene.thumb` for a present and a missing scene, and `scene.pullUsers` receiving only the checked identifiers.
 
+### Ping pull setting run
+
+A fifth run on 2026-12-16 with the same Foundry VTT 14.371, D&D 5e 6.1.2 and GM plus PLAYER sessions exercised the **Move camera on force ping** setting. The distribution was installed with `prepare --offline --module-dist --module-copy` and the run produced the artifact `dnd5e-20261216T180335Z-8cc15165` with no page errors and no core races. `npm run check` passed with 27 Node tests.
+
+Verified in that run:
+
+- The game master force ping still pans the player's canvas to the pinged position and scale.
+- With **Move camera on force ping** disabled on the player client, the same force ping draws its ping on that client without any `canvas.animatePan` call.
+- The pointer control returns to `X` and `KeyX` once the design studio closes, because the studio form can no longer submit the picked value.
+
+### No-pull keybinding run
+
+A sixth run on 2026-12-16 with the same Foundry VTT 14.371, D&D 5e 6.1.2 and GM plus PLAYER sessions exercised the **Ping without moving the camera** keybinding. The distribution was installed with `prepare --offline --module-dist --module-copy` and the run produced the artifact `dnd5e-20261216T184428Z-27f244e7` with no page errors and no core races. `npm run check` passed with 28 Node tests.
+
+Verified in that run:
+
+- Holding `N` on the game master client while right-clicking places the force ping and draws it on the player client without any `canvas.animatePan` call.
+- Releasing `N` restores the pull: the next force ping pans the player's canvas again.
+- The **Move camera on force ping** switch and the pointer control restore checks of the previous run still pass.
+
+### Pointer issues
+
+Two issues of this module's tracker describe ping behavior that the core ping migration and the client setting address:
+
+- **Issue 16, "Option to make the camera stop moving"**: reports that a normal ping moved every connected camera, as a force ping does. The former socket handler called `canvas.animatePan` for every incoming ping regardless of its `force` flag. Pings now go through Foundry's `canvas.ping`, where only the force ping sends `pull: true`, so a normal ping never moves a view. The requested option is the client setting **Move camera on force ping** (`pointer.pingPull`): when disabled, the `ControlsLayer#handlePing` wrapper clears `pull` on the module's pings, so the ping is shown without moving the camera. The unit test "a force ping keeps the camera still when the client disabled the pull" covers the wrapper. For a single request, the GM-only **Ping without moving the camera** keybinding (`N` by default) sends the force ping with `pull: false` while it is held; the unit test "holding the no-pull keybinding keeps the camera still for that force ping only" covers it.
+- **Issue 10, "[BUG] Version 14.0.0 trouble in The Forge"**: reported that The Forge offered a `14.0.0` version that this repository had not released. The repository now publishes a real `14.0.0` release of its own (tag `14.0.0`, commit `72186c3`, released 2026-05-01, marked latest), whose manifest asset declares version `14.0.0` with `download` pointing at `releases/download/14.0.0/module.zip`. The Forge package listing itself was not contacted; whether its bazaar entry reads this repository's manifest is outside this check.
+
 Before setting `compatibility.verified` for a release of this layout, complete the remaining [runtime smoke tests](runtime.md#runtime-smoke-test) on the target build and record the exact build, the system and version, and the client roles used.
 
 ## Maintaining the verification record

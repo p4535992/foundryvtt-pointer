@@ -1,5 +1,5 @@
 {
-  "__MODULE_ID__": {
+  "pointer": {
     "Settings": {
       "Name": "Choose your hotkeys, ping and pointer!",
       "Button": "Settings and Design Studio",
@@ -54,6 +54,10 @@
       "WhereIsMyToken": {
         "Name": "Where is my token",
         "Hint": "Adds a \"Where Is My Token\" entry to your own Players list context menu. It opens the scene that holds one of your tokens, asking which one when several scenes match."
+      },
+      "PingPull": {
+        "Name": "Move camera on force ping",
+        "Hint": "When enabled, a force ping moves your camera to the pinged location. Disable to only show the ping."
       },
       "Designer": {
         "Graphic": "Graphic",
@@ -145,6 +149,10 @@
       "ForcePing": {
         "Name": "Ping and move player views",
         "Hint": "Place the custom ping and move every player's view to it. Game master only."
+      },
+      "NoPull": {
+        "Name": "Ping without moving the camera",
+        "Hint": "Hold while placing a force ping to draw it without moving any player's view. Game master only."
       }
     }
   }

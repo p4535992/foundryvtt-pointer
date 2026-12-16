@@ -1,5 +1,5 @@
 {
-  "__MODULE_ID__": {
+  "pointer": {
     "Settings": {
       "Name": "Wähle deine Tastenkombination, ping and pointer!",
       "Button": "Einstellungen und Ansichten Studio",
@@ -54,6 +54,10 @@
       "WhereIsMyToken": {
         "Name": "Wo ist mein Token",
         "Hint": "Fügt deinem eigenen Eintrag in der Spielerliste den Menüpunkt \"Wo ist mein Token\" hinzu. Er öffnet die Szene mit einem deiner Token und fragt nach, wenn mehrere Szenen passen."
+      },
+      "PingPull": {
+        "Name": "Kamera beim Force-Ping bewegen",
+        "Hint": "Wenn aktiviert, bewegt ein Force-Ping deine Kamera zum markierten Ort. Deaktiviere die Option, um nur den Ping anzuzeigen."
       },
       "Designer": {
         "Graphic": "Grafik",
@@ -145,6 +149,10 @@
       "ForcePing": {
         "Name": "Ping mit Sichtfeldbewegung",
         "Hint": "Setzt den eigenen Ping und zieht das Sichtfeld aller Spieler dorthin. Nur für die Spielleitung."
+      },
+      "NoPull": {
+        "Name": "Ping ohne Kamerabewegung",
+        "Hint": "Beim Setzen eines Pings mit Sichtfeldbewegung gedrückt halten, um ihn ohne Bewegung des Sichtfelds zu zeichnen. Nur für die Spielleitung."
       }
     }
   }

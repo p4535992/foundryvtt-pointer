@@ -247,6 +247,7 @@ test("init registers settings, the design studio, the API and the query handlers
     "collection",
     "debug",
     "goToPlayer",
+    "pingPull",
     "pullPlayers",
     "whereIsMyToken",
   ]);
@@ -261,9 +262,16 @@ test("init registers settings, the design studio, the API and the query handlers
   assert.equal(typeof hookHandlers.get("deleteUser"), "function");
   assert.equal(typeof hookHandlers.get("getUserContextOptions"), "function");
   assert.equal(typeof hookHandlers.get("getSceneContextOptions"), "function");
-  assert.deepEqual([...keybindingActions.keys()].sort(), ["pointer.forcePing", "pointer.ping", "pointer.pointer"]);
+  assert.deepEqual([...keybindingActions.keys()].sort(), [
+    "pointer.forcePing",
+    "pointer.noPull",
+    "pointer.ping",
+    "pointer.pointer",
+  ]);
   assert.equal(keybindingActions.get("pointer.pointer").editable[0].key, "KeyX");
   assert.equal(keybindingActions.get("pointer.forcePing").restricted, true);
+  assert.equal(keybindingActions.get("pointer.noPull").restricted, true);
+  assert.equal(keybindingActions.get("pointer.noPull").editable[0].key, "KeyN");
   assert.equal(typeof globalThis.CONFIG.Canvas.pings.styles.pointer?.class, "function");
   assert.equal(moduleApi.ready, false);
   assert.equal(moduleRecord.socket, true);
@@ -440,6 +448,55 @@ test("a forced ping pans instantly when the browser requests reduced motion", as
     assert.equal(pingCalls.at(-1)[2].pull, true);
   } finally {
     globalThis.matchMedia = previousMatchMedia;
+  }
+});
+
+test("a force ping keeps the camera still when the client disabled the pull", async () => {
+  pingCalls.length = 0;
+  const layer = new globalThis.foundry.canvas.layers.ControlsLayer();
+
+  try {
+    await globalThis.game.settings.set(MODULE_ID, "pingPull", false);
+    await layer.handlePing(user, { x: 10, y: 20 }, { pointer: { userId: user.id }, pull: true, zoom: 1.5 });
+    assert.equal(pingCalls.at(-1)[2].pull, false);
+
+    await layer.handlePing(user, { x: 10, y: 20 }, { pull: true, zoom: 1.5 });
+    assert.equal(pingCalls.at(-1)[2].pull, true);
+  } finally {
+    await globalThis.game.settings.set(MODULE_ID, "pingPull", true);
+  }
+});
+
+test("holding the no-pull keybinding keeps the camera still for that force ping only", async () => {
+  const { initializeControls } = await import("../src/scripts/keybindings.js");
+  const previousGetFlag = user.getFlag;
+  const previousPosition = globalThis.canvas.mousePosition;
+  user.getFlag = () => ({
+    controls: { pointer: { key: "X" }, ping: { key: "Left Click", force: "Right Click", pointerActive: false } },
+  });
+  globalThis.canvas.mousePosition = { x: 5, y: 6 };
+  pingCalls.length = 0;
+  try {
+    initializeControls(pointerManager);
+    const forcePing = keybindingActions.get("pointer.forcePing");
+    const noPull = keybindingActions.get("pointer.noPull");
+
+    forcePing.onDown();
+    assert.equal(pingCalls.at(-1)[2].pull, true);
+
+    // The held key suppresses the pull of a single force ping.
+    noPull.onDown();
+    forcePing.onDown();
+    assert.equal(pingCalls.at(-1)[2].pull, false);
+
+    noPull.onUp();
+    forcePing.onDown();
+    assert.equal(pingCalls.at(-1)[2].pull, true);
+  } finally {
+    user.getFlag = previousGetFlag;
+    globalThis.canvas.mousePosition = previousPosition;
+    initializeControls(pointerManager);
+    await new Promise((resolve) => setTimeout(resolve, 0));
   }
 });
 

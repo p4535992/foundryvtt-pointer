@@ -201,16 +201,16 @@ export class PointerManager {
 
   /**
    * Place a ping through Foundry's canvas ping, which broadcasts it to the other clients.
-   * @param {{position?: {x: number, y: number}, force?: boolean, scale?: number}} [options]
+   * @param {{position?: {x: number, y: number}, force?: boolean, pull?: boolean, scale?: number}} [options]
    * @returns {Promise<boolean>}
    */
-  async ping({ position, force = false, scale = canvas.stage.scale.x } = {}) {
+  async ping({ position, force = false, pull, scale = canvas.stage.scale.x } = {}) {
     const container = canvas.controls.pointer;
     const origin = position ?? container?.getMouseWorldCoord?.() ?? canvas.mousePosition;
     if (!origin || !canvas.ping) return false;
     return canvas.ping(origin, {
       style: PING_STYLE,
-      pull: force,
+      pull: pull ?? force,
       zoom: scale,
       pointer: { userId: game.user.id },
     });

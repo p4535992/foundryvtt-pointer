@@ -10,9 +10,6 @@ import { pathToFileURL } from "node:url";
 import { PROJECT_ROOT, readManifest } from "./config.js";
 import { parseReleaseTag } from "./verify-package.js";
 
-/** Authored root of each localization file before the build substitutes the module ID. */
-export const LANGUAGE_NAMESPACE = "__MODULE_ID__";
-
 /**
  * Fail validation when identity metadata disagrees.
  * @param {unknown} condition
@@ -70,7 +67,7 @@ export async function validateProjectIdentity({ projectRoot = PROJECT_ROOT } = {
 }
 
 /**
- * Replace the language namespace structurally and return UTF-8 bytes.
+ * Validate that a language source is rooted under its module ID and return UTF-8 bytes.
  * @param {Buffer} bytes
  * @param {{moduleId: string, filename?: string}} options
  * @returns {Buffer}
@@ -83,13 +80,13 @@ export function renderLanguageSource(bytes, { moduleId, filename = "Language sou
       typeof translations === "object" &&
       !Array.isArray(translations) &&
       Object.keys(translations).length === 1 &&
-      Object.hasOwn(translations, LANGUAGE_NAMESPACE),
-    `${filename} must contain only the ${LANGUAGE_NAMESPACE} root namespace.`,
+      Object.hasOwn(translations, moduleId),
+    `${filename} must contain only the ${moduleId} root namespace.`,
   );
-  const contents = translations[LANGUAGE_NAMESPACE];
+  const contents = translations[moduleId];
   requireIdentity(
     contents && typeof contents === "object" && !Array.isArray(contents),
-    `${filename} ${LANGUAGE_NAMESPACE} must be an object.`,
+    `${filename} ${moduleId} must be an object.`,
   );
   return Buffer.from(`${JSON.stringify({ [moduleId]: contents }, null, 2)}\n`);
 }

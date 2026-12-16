@@ -7,13 +7,15 @@ import { MODULE_ID, translationKey } from "./constants.js";
 import { getLibWrapper } from "./lib/libwrapper-shim.js";
 import { logger } from "./logger.js";
 import { prefersReducedMotion } from "./motion.js";
+import { isPingPullEnabled } from "./settings.js";
 
 // Add deliberate module integrations here. Each entry has { target, wrapper, type: "WRAPPER", options: {} }.
 const definitions = [
   {
     target: "foundry.canvas.layers.ControlsLayer.prototype.handlePing",
     /**
-     * Pan instantly when the browser requests reduced motion, then draw the ping without Foundry's pan.
+     * Draw this module's pings without moving the camera when the client disabled the pull, and pan
+     * instantly when the browser requests reduced motion.
      * @param {(...args: unknown[]) => unknown} wrapped
      * @param {object} user
      * @param {{x: number, y: number}} position
@@ -21,11 +23,14 @@ const definitions = [
      * @returns {unknown}
      */
     wrapper(wrapped, user, position, data = {}) {
-      if (data?.pointer && data.pull && prefersReducedMotion()) {
+      if (!data?.pointer) return wrapped.call(this, user, position, data);
+      const pull = Boolean(data.pull) && isPingPullEnabled();
+      if (pull && prefersReducedMotion()) {
         canvas.pan({ x: position.x, y: position.y, scale: data.zoom ?? canvas.stage.scale.x });
         return wrapped.call(this, user, position, { ...data, pull: false });
       }
-      return wrapped.call(this, user, position, data);
+      if (pull === Boolean(data.pull)) return wrapped.call(this, user, position, data);
+      return wrapped.call(this, user, position, { ...data, pull });
     },
     type: "MIXED",
     options: {},

@@ -7,7 +7,7 @@ Notable changes to this module are recorded here. Entries are curated by maintai
 ### Changed
 
 - Rebuilt the project on the JavaScript and Vite module template: `src/` now holds the manifest, entry point, translations, styles, templates, assets and scripts, while `build/` holds the development, packaging and release commands.
-- Moved translations to `src/lang/` with the `__MODULE_ID__` source root, so the build injects the module id without rewriting translated text.
+- Moved translations to `src/lang/` under the module id root, so the build validates the namespace without rewriting translated text.
 - Replaced the legacy ESLint, Prettier and EditorConfig setup with the template's flat ESLint configuration, shared formatting rules and `.githooks` pre-commit hook.
 - Replaced the Vitest suite with the Node.js built-in test runner.
 - Documented configuration, development, runtime, releasing and verification in `wiki/`.
@@ -18,9 +18,11 @@ Notable changes to this module are recorded here. Entries are curated by maintai
 - Pointer, ping and force-ping are registered as Foundry keybindings, so keyboard controls can be changed in **Configure Controls**; the design studio picker stores keys in Foundry's keybinding format and keeps mouse buttons for the studio.
 - Pings are placed through Foundry's `canvas.ping` and the user activity broadcast, with the module's ping design registered as a `CONFIG.Canvas.pings.styles` entry; the module socket now carries only pointer motion and stop messages.
 - Pointer motion and pings follow Foundry's **Show Cursor** and **Ping Canvas** permissions, and the pointer of a disconnected user is hidden.
+- The GM-only **Ping without moving the camera** keybinding (`N` by default) keeps every camera still for the force pings placed while it is held, complementing the **Move camera on force ping** client switch.
 
 ### Added
 
+- The client setting **Move camera on force ping** (`pointer.pingPull`), which draws the module's force pings without moving the camera when disabled.
 - The Italian translation (`src/lang/it.json`).
 - A public module API at `game.modules.get("pointer").api` with readiness, status, settings access and a native Foundry query service.
 - A client debug setting, a settings reset menu and an issue-tracker link in Foundry's settings.
