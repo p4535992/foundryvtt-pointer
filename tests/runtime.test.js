@@ -553,10 +553,11 @@ test("holding the no-pull keybinding keeps the camera still for that force ping 
   }
 });
 
-test("remote messages from another scene or level are ignored", () => {
+test("remote messages from another scene or level hide the sender's pointer", () => {
   const moved = [];
+  const hidden = [];
   globalThis.canvas.controls.pointer = {
-    hidePointer() {},
+    hidePointer: (userId) => hidden.push(userId),
     movePointer: (userId, position) => moved.push([userId, position]),
     ping() {},
   };
@@ -575,6 +576,7 @@ test("remote messages from another scene or level are ignored", () => {
     position: { x: 1, y: 2 },
   });
   assert.equal(moved.length, 0);
+  assert.deepEqual(hidden, ["p", "p"]);
 
   pointerManager._socketHandler({
     senderId: "p",
@@ -584,6 +586,7 @@ test("remote messages from another scene or level are ignored", () => {
     position: { x: 1, y: 2 },
   });
   assert.deepEqual(moved, [["p", { x: 1, y: 2 }]]);
+  assert.deepEqual(hidden, ["p", "p"]);
   globalThis.canvas.controls.pointer = null;
 });
 
@@ -660,11 +663,43 @@ test("canvas teardown releases the pointer container", () => {
       destroyed = true;
     },
   };
+  socketEmits.length = 0;
 
   hookHandlers.get("canvasTearDown")();
 
   assert.equal(destroyed, true);
   assert.equal(globalThis.canvas.controls.pointer, null);
+  // An inactive pointer has nothing to hide on the other clients.
+  assert.equal(socketEmits.length, 0);
+});
+
+test("canvas teardown hides an active pointer on the other clients", () => {
+  const shown = [];
+  globalThis.canvas.controls.pointer = {
+    showPointer: (userId) => shown.push(userId),
+    destroy() {},
+  };
+  socketEmits.length = 0;
+  pointerManager.start();
+
+  hookHandlers.get("canvasTearDown")();
+
+  assert.deepEqual(socketEmits, [{ channel: "module.pointer", data: { senderId: user.id, stop: true } }]);
+
+  // The held key keeps the pointer active across the redraw of a scene or level switch.
+  socketEmits.length = 0;
+  globalThis.canvas.controls.addChild = (child) => child;
+  try {
+    hookHandlers.get("canvasReady")();
+    assert.deepEqual(shown, [user.id]);
+    assert.equal(pointerManager.active, true);
+  } finally {
+    delete globalThis.canvas.controls.addChild;
+  }
+
+  pointerManager.stop();
+  assert.equal(pointerManager.active, false);
+  globalThis.canvas.controls.pointer = null;
 });
 
 test("the pointer container creates user designs on demand", async () => {

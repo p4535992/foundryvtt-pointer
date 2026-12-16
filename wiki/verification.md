@@ -130,7 +130,7 @@ Verified in that run:
 - The player returns to the game master's scene afterwards.
 - The scene switch, no-pull keybinding, pull switch and pointer control checks of the previous runs still pass.
 
-Foundry 14 levels follow the same rule in core: the activity handler drops the ping unless the sender's `viewedLevel` matches the receiving `canvas.level`. The lab world has one level per scene, so the level case is covered by that core check and by the unit test "a force ping of another scene never moves the camera", which exercises the wrapper guard, not by a separate lab run.
+Foundry 14 levels follow the same rule in core: the activity handler drops the ping unless the sender's `viewedLevel` matches the receiving `canvas.level`. The lab world has one level per scene, so the level case is covered by that core check and by the unit tests, not by a separate lab run: `tests/runtime.test.js` covers the wrapper guard ("a force ping of another scene never moves the camera") and the pointer transport, and `tests/pointer-manager.test.js` covers the pointer level filter and the stop message sent on a canvas redraw. `npm run check` passes with 30 Node tests.
 
 ### Pointer issues
 

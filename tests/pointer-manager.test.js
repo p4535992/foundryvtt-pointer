@@ -106,7 +106,7 @@ test("ignores remote pointers from a user who may not show a cursor", () => {
   }
 });
 
-test("ignores messages from another scene or level", () => {
+test("hides the sender's pointer for messages from another scene or level", () => {
   resetCalls();
   const manager = new PointerManager();
   manager.registerHooks();
@@ -120,7 +120,10 @@ test("ignores messages from another scene or level", () => {
     levelId: "level-1",
   });
   handler({ type: "pointer", senderId: "user-2", position: { x: 1, y: 1 }, sceneId: "scene-1", levelId: "level-2" });
-  assert.deepEqual(pointerCalls, []);
+  assert.deepEqual(pointerCalls, [
+    ["hidePointer", "user-2"],
+    ["hidePointer", "user-2"],
+  ]);
 });
 
 test("places a ping through Foundry's canvas ping", async () => {

@@ -25,6 +25,11 @@ export class PointerManager {
      * @type {(event: MouseEvent) => void}
      */
     this._onMouseMove = this._mouseMove.bind(this);
+    /**
+     * Whether the local pointer is currently shown to the other clients.
+     * @type {boolean}
+     */
+    this.active = false;
   }
 
   /**
@@ -60,6 +65,8 @@ export class PointerManager {
       canvas.controls.pointer.destroy({ children: true });
     }
     canvas.controls.pointer = canvas.controls.addChild(new PointerContainer());
+    // The pointer key may still be held across a scene or level switch.
+    if (this.active) canvas.controls.pointer.showPointer(game.user.id);
   }
 
   /**
@@ -69,6 +76,8 @@ export class PointerManager {
   _onCanvasTearDown() {
     const container = canvas.controls?.pointer;
     if (!container) return;
+    // The redraw hides the local pointer, so the other clients must hide it too.
+    if (this.active) this._emit({ senderId: game.user.id, stop: true });
     container.destroy({ children: true });
     canvas.controls.pointer = null;
   }
@@ -114,9 +123,11 @@ export class PointerManager {
     if (data.stop) {
       container.hidePointer(data.senderId);
     } else if (data.sceneId !== canvas.scene?.id) {
-      return;
+      // A sender who moved to another scene no longer draws on this canvas.
+      container.hidePointer(data.senderId);
     } else if (data.levelId && canvas.level?.id && data.levelId !== canvas.level.id) {
-      return;
+      // Foundry hides a cursor of another level, so its pointer is hidden as well.
+      container.hidePointer(data.senderId);
     } else if (data.type === "pointer") {
       // Foundry hides other users' cursors unless the sender may show its cursor.
       const sender = game.users?.get?.(data.senderId);
@@ -142,6 +153,7 @@ export class PointerManager {
    */
   start() {
     this.lastTime = 0;
+    this.active = true;
     window.addEventListener("mousemove", this._onMouseMove);
 
     const container = canvas.controls.pointer;
@@ -155,6 +167,7 @@ export class PointerManager {
    * @returns {void}
    */
   stop() {
+    this.active = false;
     window.removeEventListener("mousemove", this._onMouseMove);
 
     const container = canvas.controls.pointer;

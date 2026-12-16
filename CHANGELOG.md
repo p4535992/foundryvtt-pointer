@@ -20,6 +20,7 @@ Notable changes to this module are recorded here. Entries are curated by maintai
 - Pointer motion and pings follow Foundry's **Show Cursor** and **Ping Canvas** permissions, and the pointer of a disconnected user is hidden.
 - The GM-only **Ping without moving the camera** keybinding (`N` by default) keeps every camera still for the force pings placed while it is held, complementing the **Move camera on force ping** client switch.
 - The ping wrapper leaves pings of another scene, and pings that arrive before the canvas is ready, to Foundry, which drops them, so the reduced-motion pan can never move a view for a ping the client does not display.
+- A pointer message from another scene or another level hides the sender's pointer, and a canvas redraw while the pointer control is held tells the other clients to hide it, so no pointer stays on a scene or level the sender left.
 
 ### Added
 
