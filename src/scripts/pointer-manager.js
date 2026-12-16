@@ -4,10 +4,10 @@
  */
 
 import { FLAGS, MODULE_ID } from "./constants.js";
-import { initializeControls } from "./keybindings.js";
+import { initializeControls, onClientSettingChanged } from "./keybindings.js";
 import { logger } from "./logger.js";
-import { prefersReducedMotion } from "./motion.js";
 import { PointerContainer } from "./pixi/container.js";
+import { PING_STYLE } from "./pixi/ping.js";
 
 /**
  * Own the local pointer state and the module's realtime socket channel.
@@ -48,6 +48,7 @@ export class PointerManager {
     Hooks.on("canvasTearDown", this._onCanvasTearDown.bind(this));
     Hooks.on("createUser", this._onCreateUser.bind(this));
     Hooks.on("deleteUser", this._onDeleteUser.bind(this));
+    Hooks.on("userConnected", this._onUserConnected.bind(this));
   }
 
   /**
@@ -82,7 +83,7 @@ export class PointerManager {
   }
 
   /**
-   * Drop the designs of a deleted user.
+   * Drop the design of a deleted user.
    * @param {object} user
    * @returns {void}
    */
@@ -91,8 +92,19 @@ export class PointerManager {
   }
 
   /**
-   * Apply a remote pointer, ping or stop message.
-   * @param {{senderId: string, stop?: boolean, sceneId?: string, levelId?: string, type?: string, position?: {x: number, y: number}, force?: boolean, scale?: number}} data
+   * Hide the pointer of a user who disconnected.
+   * @param {object} user
+   * @param {boolean} connected
+   * @returns {void}
+   */
+  _onUserConnected(user, connected) {
+    if (connected) return;
+    canvas.controls?.pointer?.hidePointer(user.id);
+  }
+
+  /**
+   * Apply a remote pointer or stop message.
+   * @param {{senderId: string, stop?: boolean, sceneId?: string, levelId?: string, type?: string, position?: {x: number, y: number}}} data
    * @returns {void}
    */
   _socketHandler(data) {
@@ -106,28 +118,11 @@ export class PointerManager {
     } else if (data.levelId && canvas.level?.id && data.levelId !== canvas.level.id) {
       return;
     } else if (data.type === "pointer") {
+      // Foundry hides other users' cursors unless the sender may show its cursor.
+      const sender = game.users?.get?.(data.senderId);
+      if (sender?.hasPermission && !sender.hasPermission("SHOW_CURSOR")) return;
       container.movePointer(data.senderId, data.position);
-    } else if (data.type === "ping") {
-      container.ping({
-        userId: data.senderId,
-        position: data.position,
-        force: data.force,
-        scale: data.scale,
-      });
-      // Only the game master's force ping moves the receiving view, as it does for the sender.
-      if (data.force) this._panTo(data.position, data.scale);
     }
-  }
-
-  /**
-   * Move the receiving canvas to a pinged position, honouring the reduced-motion preference.
-   * @param {{x: number, y: number}} position
-   * @param {number} scale
-   * @returns {void}
-   */
-  _panTo({ x, y }, scale) {
-    if (prefersReducedMotion()) canvas.pan({ x, y, scale });
-    else canvas.animatePan({ x, y, scale });
   }
 
   /**
@@ -186,6 +181,9 @@ export class PointerManager {
     const { x, y } = container.getMouseWorldCoord();
     container.updatePointerPosition(game.user.id, { x, y });
 
+    // Foundry does not share a cursor the user is not allowed to show.
+    if (game.user.hasPermission && !game.user.hasPermission("SHOW_CURSOR")) return;
+
     const dt = Date.now() - this.lastTime;
     if (dt < this.deltaTime) return;
 
@@ -202,38 +200,20 @@ export class PointerManager {
   }
 
   /**
-   * Show a ping locally and notify the other clients.
-   * @param {{userId?: string, position?: {x: number, y: number}, force?: boolean, scale?: number}} [options]
-   * @returns {void}
+   * Place a ping through Foundry's canvas ping, which broadcasts it to the other clients.
+   * @param {{position?: {x: number, y: number}, force?: boolean, scale?: number}} [options]
+   * @returns {Promise<boolean>}
    */
-  ping(options = {}) {
+  async ping({ position, force = false, scale = canvas.stage.scale.x } = {}) {
     const container = canvas.controls.pointer;
-    if (!container) return;
-
-    const defaults = {
-      userId: game.user.id,
-      position: container.getMouseWorldCoord(),
-      force: false,
-      scale: canvas.stage.scale.x,
-    };
-    const finalOptions = { ...defaults, ...options };
-
-    container.ping(finalOptions);
-
-    if (finalOptions.force) {
-      this._panTo(finalOptions.position, finalOptions.scale);
-    }
-
-    const data = {
-      senderId: finalOptions.userId,
-      position: finalOptions.position,
-      sceneId: canvas.scene.id,
-      levelId: canvas.level?.id,
-      type: "ping",
-      force: finalOptions.force,
-      scale: finalOptions.scale,
-    };
-    this._emit(data);
+    const origin = position ?? container?.getMouseWorldCoord?.() ?? canvas.mousePosition;
+    if (!origin || !canvas.ping) return false;
+    return canvas.ping(origin, {
+      style: PING_STYLE,
+      pull: force,
+      zoom: scale,
+      pointer: { userId: game.user.id },
+    });
   }
 }
 
@@ -264,6 +244,7 @@ export function activatePointer() {
       initializeControls(pointerManager);
     }
   });
+  Hooks.on("clientSettingChanged", onClientSettingChanged);
 
   initializeControls(pointerManager);
   logger.debug("Pointer controls activated");

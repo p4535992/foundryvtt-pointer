@@ -32,7 +32,7 @@ Hotkeys, pings, pointers and animations are configured per user, and the GM can 
 - Move every player's view to a ping when the GM uses the force-ping control.
 - Choose the pointer and ping designs from a shared world collection in the design studio.
 - Create, edit and delete designs, including the image or video, scale, angle, offset, tint and animations.
-- Configure the pointer, ping and force-ping controls per user, and let the GM apply their own controls to every user.
+- Configure the pointer, ping and force-ping controls per user in the design studio or in Foundry's **Configure Controls** screen, and let the GM apply their own controls to every user.
 - Jump to the scene and token a player is viewing from the Players list context menu, as GM.
 - Pull the selected players to a scene from the scene context menus, as GM.
 - Find your own tokens from your own Players list entry, which opens the scene that holds one of them.
@@ -41,7 +41,7 @@ Hotkeys, pings, pointers and animations are configured per user, and the GM can 
 
 ## Compatibility
 
-Foundry Virtual Tabletop 14 (verified on build 14.371). The module has no required dependencies; the pointer and ping transport uses Foundry's own module socket.
+Foundry Virtual Tabletop 14 (verified on build 14.371). The module has no required dependencies; pings travel through Foundry's canvas ping and activity broadcast, while pointer motion uses the module's volatile socket channel.
 
 ## Default controls
 
@@ -51,7 +51,7 @@ Foundry Virtual Tabletop 14 (verified on build 14.371). The module has no requir
 | Ping                     | Left click      | Only while the pointer is active, because **Ping only when pointer is active?** starts enabled. |
 | Move player view on ping | Right click     | Game master only. Places a ping and moves every player's view to it.                            |
 
-Every user can change these controls and choose a different pointer and ping design in the design studio.
+Every user can change these controls and choose a different pointer and ping design in the design studio. Keyboard controls also appear in Foundry's **Configure Controls** screen under **PnP - Pointer and Pings!**: the pointer action is bound to `X` there, while the ping and force-ping actions start unbound because their default controls are mouse buttons. A key assigned in Configure Controls replaces the stored control of that action; mouse buttons are chosen in the design studio. The pointer requires the **Show Cursor** permission and pings require **Ping Canvas**, as they do in Foundry core. The module ships English, Spanish, German, Japanese and Italian translations.
 
 ## Installation
 

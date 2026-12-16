@@ -1,0 +1,151 @@
+{
+  "__MODULE_ID__": {
+    "Settings": {
+      "Name": "Scegli i tuoi tasti, ping e puntatore!",
+      "Button": "Impostazioni e studio di progettazione",
+      "WindowTitle": "Ping e puntatori - Impostazioni",
+      "ReportIssue": "Segnala un problema",
+      "Debug": {
+        "Name": "Abilita il registro di debug",
+        "Hint": "Scrive messaggi aggiuntivi del modulo nella console di questo browser. Il debug globale degli hook di Foundry non cambia."
+      },
+      "Reset": {
+        "Name": "Ripristina i valori predefiniti",
+        "Label": "Ripristina le impostazioni predefinite",
+        "Confirm": "Ripristina impostazioni",
+        "Cancel": "Annulla",
+        "Prompt": "Ripristinare le impostazioni visibili di questo modulo ai valori predefiniti? Le impostazioni del mondo valgono per tutti. Le impostazioni personali valgono per il tuo utente o browser. Salva le altre modifiche in sospeso prima di continuare."
+      },
+      "Collection": {
+        "Name": "Raccolta di tutti i ping e i puntatori",
+        "Hint": "Disegni disponibili per tutti gli utenti di questo mondo."
+      },
+      "Controls": {
+        "header": "Comandi",
+        "inputhint": "Fai clic sul campo e scegli il tasto desiderato.",
+        "pointer": {
+          "label": "Puntatore",
+          "hint": "Mentre tieni premuto questo pulsante il puntatore segue il cursore del mouse, finché si trova sul canvas."
+        },
+        "ping": {
+          "label": "Ping",
+          "pointerActive": "Ping solo quando il puntatore è attivo?",
+          "pointerActiveHint": "Quando questa opzione è attiva, premere il pulsante mostra il ping solo se il puntatore è già attivo.",
+          "hint": "Premendo questo pulsante il ping compare nella posizione attuale del cursore, se si trova sul canvas. Puoi limitare il ping ai soli casi in cui il puntatore è attivo.",
+          "force": "Sposta la vista dei giocatori sul ping",
+          "forceHint": "Premendo questo pulsante viene posizionato un ping e la vista dei giocatori viene forzata su di esso."
+        }
+      },
+      "GM": {
+        "applyToAll": {
+          "label": "Applicare le tue impostazioni a tutti gli utenti?",
+          "button": "Sì!",
+          "hint": "Tutti gli utenti riceveranno le tue impostazioni dei tasti e il ping e il puntatore selezionati. Questo non impedisce ai giocatori di modificare queste impostazioni in seguito!"
+        }
+      },
+      "GoToPlayer": {
+        "Name": "Vai al giocatore",
+        "Hint": "Aggiunge la voce \"Vai al giocatore\" al menu contestuale dell'elenco dei giocatori. Sposta la tua vista sulla scena e sul token dell'utente selezionato. Solo per il game master."
+      },
+      "PullPlayers": {
+        "Name": "Trascina i giocatori nella scena",
+        "Hint": "Aggiunge la voce \"Trascina i giocatori nella scena\" ai menu contestuali delle scene. Trascina i giocatori selezionati in quella scena. Solo per il game master."
+      },
+      "WhereIsMyToken": {
+        "Name": "Dov'è il mio token",
+        "Hint": "Aggiunge la voce \"Dov'è il mio token\" al menu contestuale della tua voce nell'elenco dei giocatori. Apre la scena che contiene uno dei tuoi token e chiede quale quando più scene corrispondono."
+      },
+      "Designer": {
+        "Graphic": "Grafica",
+        "Scale": {
+          "label": "Scala"
+        },
+        "Angle": {
+          "label": "Angolo"
+        },
+        "Offset": {
+          "label": "Spostamento"
+        },
+        "Tint": {
+          "label": "Colore di tinta",
+          "userColor": "Usa il colore dell'utente come tinta."
+        },
+        "Animations": {
+          "header": "Animazioni",
+          "rotate": {
+            "label": "Rotazione"
+          },
+          "scale": {
+            "label": "Scala"
+          },
+          "duration": "Durata",
+          "easing": "Metodo di easing"
+        },
+        "pingDuration": "Durata come ping"
+      },
+      "Chooser": {
+        "addPointer": "Crea nuovo"
+      }
+    },
+    "Application": {
+      "Title": "Impostazioni del modulo",
+      "Description": "Gestisci la diagnostica di questo modulo per il client attuale.",
+      "DebugLabel": "Registro di debug",
+      "Enabled": "Attivo",
+      "Disabled": "Disattivo",
+      "EnableDebug": "Abilita il registro di debug",
+      "DisableDebug": "Disabilita il registro di debug",
+      "Note": "Salvato per questo client."
+    },
+    "Warnings": {
+      "LibWrapperFallback": "Questo modulo usa il fallback di base di libWrapper. Abilita il modulo libWrapper per migliorare la compatibilità con altri moduli."
+    },
+    "Errors": {
+      "Operation": "{operation} non riuscito. Controlla la console del browser per i dettagli."
+    },
+    "General": {
+      "min": "Min",
+      "max": "Max",
+      "name": "Nome",
+      "ping": "Ping",
+      "pointer": "Puntatore",
+      "delete": "Eliminare?",
+      "units": {
+        "grid": "unità di griglia",
+        "degree": "gradi",
+        "seconds": "s"
+      }
+    },
+    "ContextMenu": {
+      "GoToPlayer": "Vai al giocatore",
+      "PullPlayers": "Trascina i giocatori nella scena",
+      "WhereIsMyToken": "Dov'è il mio token"
+    },
+    "PullPlayers": {
+      "Title": "Trascina i giocatori in {scene}",
+      "Prompt": "Scegli i giocatori da trascinare in questa scena.",
+      "Submit": "Trascina i giocatori selezionati",
+      "Empty": "Nessun altro giocatore è connesso."
+    },
+    "WhereIsMyToken": {
+      "Title": "Dove sono i miei token?",
+      "Scene": "Scena",
+      "Submit": "Cambia scena",
+      "None": "Nessuna scena contiene un token che possiedi."
+    },
+    "Keybindings": {
+      "Pointer": {
+        "Name": "Mostra il puntatore",
+        "Hint": "Tieni premuto per mostrare il puntatore personalizzato mentre il cursore è sul canvas."
+      },
+      "Ping": {
+        "Name": "Posiziona un ping",
+        "Hint": "Posiziona il ping personalizzato nella posizione attuale del cursore."
+      },
+      "ForcePing": {
+        "Name": "Ping con spostamento della vista",
+        "Hint": "Posiziona il ping personalizzato e sposta la vista di tutti i giocatori su di esso. Solo per il game master."
+      }
+    }
+  }
+}

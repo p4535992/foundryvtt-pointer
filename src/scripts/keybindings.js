@@ -1,14 +1,71 @@
 /**
- * Bind the configured pointer and ping controls to the browser window.
+ * Bind the configured pointer and ping controls through Foundry's keybindings and the mouse.
  * @module
  */
 
-import { FLAGS, MODULE_ID } from "./constants.js";
+import { FLAGS, MODULE_ID, translationKey } from "./constants.js";
 import { logger } from "./logger.js";
 import { mergeSettings } from "./pointer-defaults.js";
 
+/** Keybinding actions owned by the module. */
+export const CONTROL_ACTIONS = Object.freeze({
+  pointer: "pointer",
+  ping: "ping",
+  forcePing: "forcePing",
+});
+
+/** Stored modifier names mapped to Foundry's keybinding modifiers. */
+const MODIFIER_NAMES = Object.freeze({
+  Ctrl: "Control",
+  Control: "Control",
+  Shift: "Shift",
+  Alt: "Alt",
+  Meta: "Control",
+});
+
+/** KeyboardEvent#code values of the modifier keys themselves. */
+const MODIFIER_CODES = Object.freeze({
+  ShiftLeft: "Shift",
+  ShiftRight: "Shift",
+  ControlLeft: "Control",
+  ControlRight: "Control",
+  AltLeft: "Alt",
+  AltRight: "Alt",
+  MetaLeft: "Meta",
+  MetaRight: "Meta",
+});
+
 let controls;
 let pointerManager;
+let pointerActive = false;
+
+/**
+ * Register the module's actions in Foundry's Configure Controls screen.
+ * @returns {void}
+ */
+export function registerKeybindings() {
+  if (!game.keybindings?.register) return;
+  game.keybindings.register(MODULE_ID, CONTROL_ACTIONS.pointer, {
+    name: translationKey("Keybindings.Pointer.Name"),
+    hint: translationKey("Keybindings.Pointer.Hint"),
+    editable: [{ key: "KeyX", modifiers: [] }],
+    onDown: onKeyPointerDown,
+    onUp: onKeyPointerUp,
+  });
+  game.keybindings.register(MODULE_ID, CONTROL_ACTIONS.ping, {
+    name: translationKey("Keybindings.Ping.Name"),
+    hint: translationKey("Keybindings.Ping.Hint"),
+    editable: [],
+    onDown: onKeyPing,
+  });
+  game.keybindings.register(MODULE_ID, CONTROL_ACTIONS.forcePing, {
+    name: translationKey("Keybindings.ForcePing.Name"),
+    hint: translationKey("Keybindings.ForcePing.Hint"),
+    restricted: true,
+    editable: [],
+    onDown: onKeyForcePing,
+  });
+}
 
 /**
  * Install the configured controls for the current user.
@@ -19,11 +76,10 @@ export function initializeControls(manager) {
   if (manager) pointerManager = manager;
   logger.debug("Pointer Initializing controls");
   const settings = mergeSettings(game.user.getFlag(MODULE_ID, FLAGS.settings)).controls;
-  removeListeners();
-
-  setUpControls(settings);
-
-  addListeners();
+  removeMouseListeners();
+  controls = parseControls(settings);
+  addMouseListeners();
+  void syncKeybindings(settings);
 }
 
 /**
@@ -32,207 +88,366 @@ export function initializeControls(manager) {
  * @returns {string}
  */
 export function getKey(event) {
-  if (event.code === "Space") return event.code;
-  if (/^Digit/.test(event.code)) return event.code[5];
-  // Foundry 14 exposes the movement bindings as a Set and has no zoom-key set.
-  if (event.location === 3 && game.keyboard.moveKeys.has(event.code)) {
-    return event.code;
-  }
-  return event.key;
+  const code = event.code ?? "";
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+  if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+  if (code) return code;
+  return event.key ?? "";
 }
 
 /**
- * Translate the stored control strings into listener configuration.
+ * Read the modifier name when the event pressed a modifier key itself.
+ * @param {KeyboardEvent} event
+ * @returns {string | null}
+ */
+export function getModifier(event) {
+  return MODIFIER_CODES[event.code] ?? null;
+}
+
+/**
+ * Translate a stored control string into its mouse or keybinding parts.
+ * @param {string} value
+ * @returns {{mouse: boolean, button: number | null, key: string | null, modifiers: string[]}}
+ */
+export function parseControl(value) {
+  const parts = String(value ?? "")
+    .split(" + ")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const key = parts.pop() ?? "";
+  const modifiers = [];
+  for (const part of parts) {
+    const modifier = MODIFIER_NAMES[part];
+    if (modifier && !modifiers.includes(modifier)) modifiers.push(modifier);
+  }
+  if (/^(left|right) click$/i.test(key)) {
+    return { mouse: true, button: /^left/i.test(key) ? 0 : 2, key: null, modifiers };
+  }
+  return { mouse: false, button: null, key: keyToCode(key), modifiers };
+}
+
+/**
+ * Translate a stored control string into the bindings accepted by Foundry.
+ * @param {string} value
+ * @returns {Array<{key: string, modifiers: string[]}>}
+ */
+export function controlToBinding(value) {
+  const control = parseControl(value);
+  if (control.mouse || !control.key) return [];
+  return [{ key: control.key, modifiers: control.modifiers }];
+}
+
+/**
+ * Translate Foundry's bindings back into a stored control string.
+ * @param {Array<{key: string, modifiers?: string[]}>} bindings
+ * @returns {string | null}
+ */
+export function bindingToControl(bindings) {
+  const binding = Array.isArray(bindings) ? bindings[0] : null;
+  if (!binding?.key) return null;
+  const modifiers = (binding.modifiers ?? []).map((modifier) => (modifier === "Control" ? "Ctrl" : modifier));
+  return [...modifiers, codeToKey(binding.key)].join(" + ");
+}
+
+/**
+ * Convert a displayed key into its KeyboardEvent#code value.
+ * @param {string} key
+ * @returns {string | null}
+ */
+function keyToCode(key) {
+  if (!key) return null;
+  if (/^[A-Za-z]$/.test(key)) return `Key${key.toUpperCase()}`;
+  if (/^[0-9]$/.test(key)) return `Digit${key}`;
+  const protectedKeys = globalThis.foundry?.helpers?.interaction?.KeyboardManager?.PROTECTED_KEYS ?? [];
+  if (protectedKeys.includes(key)) return null;
+  return key;
+}
+
+/**
+ * Convert a KeyboardEvent#code value into the displayed key.
+ * @param {string} code
+ * @returns {string}
+ */
+function codeToKey(code) {
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+  if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+  return code;
+}
+
+/**
+ * Translate the stored control strings into the active control state.
  * @param {object} settings
- * @returns {void}
+ * @returns {object}
  */
-function setUpControls(settings) {
-  controls = { pointer: {}, ping: {}, force: {} };
+function parseControls(settings) {
+  return {
+    pointer: parseControl(settings.pointer?.key),
+    ping: { ...parseControl(settings.ping?.key), pointerActive: settings.ping?.pointerActive !== false },
+    force: game.user.isGM ? parseControl(settings.ping?.force) : null,
+  };
+}
 
-  for (let objKey of ["ping", "pointer"]) {
-    const keys = settings[objKey].key.split(" + ");
-    const metaKeys = keys.splice(0, keys.length - 1);
-    controls[objKey].meta = {};
-    for (const meta of ["Ctrl", "Shift", "Meta", "Alt"])
-      controls[objKey].meta[meta.toLowerCase() + "Key"] = metaKeys.includes(meta);
+/**
+ * Mirror the stored controls into Foundry's keybindings.
+ * @param {object} settings
+ * @returns {Promise<void>}
+ */
+async function syncKeybindings(settings) {
+  if (!game.keybindings?.get || !game.keybindings?.set) return;
+  await applyKeybinding(CONTROL_ACTIONS.pointer, settings.pointer?.key);
+  await applyKeybinding(CONTROL_ACTIONS.ping, settings.ping?.key);
+  if (game.user.isGM) await applyKeybinding(CONTROL_ACTIONS.forcePing, settings.ping?.force);
+}
 
-    if (keys[0]?.includes("Click")) {
-      controls[objKey].event = "mouse";
-      if (keys[0].includes("Left")) controls[objKey].button = 0;
-      else controls[objKey].button = 2;
-    } else {
-      controls[objKey].event = "key";
-      controls[objKey].key = keys[0];
-    }
+/**
+ * Store one control as the Foundry keybinding of its action.
+ * @param {string} action
+ * @param {string} value
+ * @returns {Promise<void>}
+ */
+async function applyKeybinding(action, value) {
+  let current;
+  try {
+    current = game.keybindings.get(MODULE_ID, action);
+  } catch (error) {
+    logger.debug(`Pointer keybinding ${action} is not registered`, error);
+    return;
   }
-  controls.ping.pointerActive = settings.ping.pointerActive;
-
-  if (game.user.isGM) {
-    const keys = settings.ping.force.split(" + ");
-
-    const metaKeys = keys.splice(0, keys.length - 1);
-    controls.force.meta = {};
-    for (const meta of ["Ctrl", "Shift", "Meta", "Alt"])
-      controls.force.meta[meta.toLowerCase() + "Key"] = metaKeys.includes(meta);
-
-    if (keys[0]?.includes("Click")) {
-      controls.force.event = "mouse";
-      if (keys[0].includes("Left")) controls.force.button = 0;
-      else controls.force.button = 2;
-    } else {
-      controls.force.event = "key";
-      controls.force.key = keys[0];
-    }
+  const bindings = controlToBinding(value);
+  if (sameBindings(current, bindings)) return;
+  try {
+    await game.keybindings.set(MODULE_ID, action, bindings);
+  } catch (error) {
+    logger.warn(`Pointer could not store the ${action} keybinding`, error);
   }
 }
 
 /**
- * Remove the listeners installed for the previous control configuration.
- * @returns {void}
- */
-function removeListeners() {
-  if (!controls) return;
-  if (controls.pointer.event === "key") {
-    window.removeEventListener(`${controls.pointer.event}down`, onPointerDown);
-    window.removeEventListener(`${controls.pointer.event}up`, onPointerUp);
-  } else {
-    window.removeEventListener(`${controls.pointer.event}down`, onPointerDown);
-    window.removeEventListener(`${controls.pointer.event}up`, onPointerUp);
-  }
-
-  if (controls.ping.event === "key") {
-    window.removeEventListener(`${controls.ping.event}down`, onPing);
-  } else {
-    window.removeEventListener(`${controls.ping.event}down`, onPing);
-  }
-
-  if (controls.force.event) {
-    if (controls.force.event === "key") {
-      window.removeEventListener(`${controls.ping.event}down`, onForcePing);
-    } else {
-      window.removeEventListener(`${controls.ping.event}down`, onForcePing);
-    }
-  }
-}
-
-/**
- * Install the listeners for the current control configuration.
- * @returns {void}
- */
-function addListeners() {
-  if (controls.pointer.event === "key") {
-    window.addEventListener(`${controls.pointer.event}down`, onPointerDown);
-    window.addEventListener(`${controls.pointer.event}up`, onPointerUp);
-  } else {
-    window.addEventListener(`${controls.pointer.event}down`, onPointerDown);
-    window.addEventListener(`${controls.pointer.event}up`, onPointerUp);
-  }
-
-  if (controls.ping.event === "key") {
-    window.addEventListener(`${controls.ping.event}down`, onPing);
-  } else {
-    window.addEventListener(`${controls.ping.event}down`, onPing);
-  }
-
-  if (controls.force.event) {
-    if (controls.force.event === "key") {
-      window.addEventListener(`${controls.ping.event}down`, onForcePing);
-    } else {
-      window.addEventListener(`${controls.ping.event}down`, onForcePing);
-    }
-  }
-}
-
-/**
- * Check whether an event matches the configured control.
- * @param {KeyboardEvent | MouseEvent} ev
- * @param {object} obj
+ * Compare two binding lists by key and modifiers.
+ * @param {Array<{key: string, modifiers?: string[]}>} left
+ * @param {Array<{key: string, modifiers?: string[]}>} right
  * @returns {boolean}
  */
-function checkKey(ev, obj) {
-  if (ev.target !== document.body && ev.target !== canvas.app.view) return false;
-
-  const key = getKey(ev);
-  if (key) {
-    if (key?.toUpperCase() !== obj.key?.toUpperCase()) return false;
-  } else {
-    if (ev.button !== obj.button) return false;
-  }
-
-  for (let key of Object.keys(obj.meta)) {
-    if (obj.meta[key] !== ev[key]) return false;
-  }
-  ev.preventDefault();
-  ev.stopPropagation();
-  return true;
+function sameBindings(left, right) {
+  const normalize = (bindings) =>
+    (bindings ?? []).map((binding) => `${binding.key}|${[...(binding.modifiers ?? [])].sort().join(",")}`);
+  const a = normalize(left);
+  const b = normalize(right);
+  return a.length === b.length && a.every((value, index) => value === b[index]);
 }
 
 /**
- * Start the pointer when its control is pressed.
- * @param {KeyboardEvent} ev
+ * Copy a binding changed in Configure Controls back into the user's stored controls.
+ * @param {string} key
  * @returns {void}
  */
-function onPointerDown(ev) {
-  if (ev.repeat) {
-    return;
-  }
-  if (!checkKey(ev, controls.pointer) || controls.pointer.active || !pointerManager) {
-    return;
-  }
-  logger.debug("Pointer Key down", ev);
-  controls.pointer.active = true;
+export function onClientSettingChanged(key) {
+  if (key !== "core.keybindings" || !game.keybindings?.get) return;
+  const stored = mergeSettings(game.user.getFlag(MODULE_ID, FLAGS.settings));
+  const controlsData = stored.controls;
+  let changed = false;
+  /**
+   * Read one action's binding and keep the stored control when it has no keyboard binding.
+   * @param {string} action
+   * @param {string} current
+   * @returns {string}
+   */
+  const update = (action, current) => {
+    let bindings;
+    try {
+      bindings = game.keybindings.get(MODULE_ID, action);
+    } catch (error) {
+      logger.debug(`Pointer keybinding ${action} is not registered`, error);
+      return current;
+    }
+    const next = bindingToControl(bindings);
+    if (next === null || next === current) return current;
+    changed = true;
+    return next;
+  };
+  const pointer = update(CONTROL_ACTIONS.pointer, controlsData.pointer?.key);
+  const ping = update(CONTROL_ACTIONS.ping, controlsData.ping?.key);
+  const force = game.user.isGM ? update(CONTROL_ACTIONS.forcePing, controlsData.ping?.force) : controlsData.ping?.force;
+  if (!changed) return;
+  const settings = foundry.utils.mergeObject(stored, {
+    controls: { pointer: { key: pointer }, ping: { key: ping, force } },
+  });
+  void game.user.setFlag(MODULE_ID, FLAGS.settings, settings);
+}
+
+/**
+ * Whether the local user may place pings on the canvas.
+ * @returns {boolean}
+ */
+function canPing() {
+  if (!pointerManager) return false;
+  return game.user.hasPermission ? game.user.hasPermission("PING_CANVAS") : true;
+}
+
+/**
+ * Whether a ping is allowed with the current pointer state.
+ * @returns {boolean}
+ */
+function pingAllowed() {
+  return !(controls?.ping.pointerActive && !pointerActive);
+}
+
+/**
+ * Show the local pointer and start reporting its position.
+ * @returns {void}
+ */
+function startPointer() {
+  if (pointerActive || !pointerManager) return;
+  pointerActive = true;
   pointerManager.start();
 }
 
 /**
- * Stop the pointer when its control is released.
- * @param {KeyboardEvent} ev
+ * Hide the local pointer and notify the other clients.
  * @returns {void}
  */
-function onPointerUp(ev) {
-  // Be a bit more liberal here, since checkKey does not work as well for key up events.
-  if (ev.key && ev.key.toUpperCase() !== controls.pointer.key.toUpperCase()) {
-    return;
-  } else if (ev.button && !checkKey(ev, controls.pointer)) {
-    return;
-  }
-  if (!pointerManager) {
-    logger.debug("Pointer controls not available, cannot stop pointer");
-    return;
-  }
-  logger.debug("Pointer Key up", ev);
-  controls.pointer.active = false;
-  pointerManager.stop();
+function stopPointer() {
+  if (!pointerActive) return;
+  pointerActive = false;
+  pointerManager?.stop();
 }
 
 /**
- * Create a ping when its control is pressed.
- * @param {KeyboardEvent} ev
+ * Place a ping with the local manager.
+ * @param {{force?: boolean}} [options]
  * @returns {void}
  */
-function onPing(ev) {
-  if (controls.ping.pointerActive && !controls.pointer.active) {
-    return;
-  }
-  if (!checkKey(ev, controls.ping)) {
-    return;
-  }
-  logger.debug("Pointer on Ping", ev);
-  if (pointerManager) pointerManager.ping();
+function placePing(options) {
+  if (!canPing()) return;
+  pointerManager.ping(options);
 }
 
 /**
- * Create a ping that moves every player's view.
- * @param {KeyboardEvent} ev
+ * Start the pointer from its keybinding.
+ * @returns {boolean}
+ */
+function onKeyPointerDown() {
+  if (pointerActive || !pointerManager) return false;
+  startPointer();
+  return true;
+}
+
+/**
+ * Stop the pointer from its keybinding.
+ * @returns {boolean}
+ */
+function onKeyPointerUp() {
+  if (!pointerActive) return false;
+  stopPointer();
+  return true;
+}
+
+/**
+ * Place a ping from its keybinding.
+ * @returns {boolean}
+ */
+function onKeyPing() {
+  if (!pingAllowed() || !canPing()) return false;
+  placePing();
+  return true;
+}
+
+/**
+ * Place a force ping from its keybinding.
+ * @returns {boolean}
+ */
+function onKeyForcePing() {
+  if (!pingAllowed() || !canPing()) return false;
+  placePing({ force: true });
+  return true;
+}
+
+/**
+ * Check whether a mouse event matches a stored mouse control.
+ * @param {MouseEvent} event
+ * @param {object} control
+ * @returns {boolean}
+ */
+function matchesMouse(event, control) {
+  if (!control?.mouse) return false;
+  if (event.target !== document.body && event.target !== canvas.app?.view) return false;
+  if (event.button !== control.button) return false;
+  const modifiers = { Control: event.ctrlKey || event.metaKey, Shift: event.shiftKey, Alt: event.altKey };
+  for (const [name, active] of Object.entries(modifiers)) {
+    if (control.modifiers.includes(name) !== active) return false;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  return true;
+}
+
+/**
+ * Start the pointer from its mouse control.
+ * @param {MouseEvent} event
  * @returns {void}
  */
-function onForcePing(ev) {
-  if (controls.ping.pointerActive && !controls.pointer.active) {
-    return;
+function onMousePointerDown(event) {
+  if (pointerActive) return;
+  if (!matchesMouse(event, controls?.pointer)) return;
+  startPointer();
+}
+
+/**
+ * Stop the pointer when its mouse control is released.
+ * @param {MouseEvent} event
+ * @returns {void}
+ */
+function onMousePointerUp(event) {
+  if (!pointerActive || !controls?.pointer?.mouse) return;
+  if (event.button !== controls.pointer.button) return;
+  stopPointer();
+}
+
+/**
+ * Place a ping from its mouse control.
+ * @param {MouseEvent} event
+ * @returns {void}
+ */
+function onMousePing(event) {
+  if (!pingAllowed()) return;
+  if (!matchesMouse(event, controls?.ping)) return;
+  placePing();
+}
+
+/**
+ * Place a force ping from its mouse control.
+ * @param {MouseEvent} event
+ * @returns {void}
+ */
+function onMouseForcePing(event) {
+  if (!pingAllowed()) return;
+  if (!matchesMouse(event, controls?.force)) return;
+  placePing({ force: true });
+}
+
+/**
+ * Remove the mouse listeners installed for the previous control configuration.
+ * @returns {void}
+ */
+function removeMouseListeners() {
+  if (!controls) return;
+  if (controls.pointer?.mouse) {
+    window.removeEventListener("mousedown", onMousePointerDown);
+    window.removeEventListener("mouseup", onMousePointerUp);
   }
-  if (!checkKey(ev, controls.force)) {
-    return;
+  if (controls.ping?.mouse) window.removeEventListener("mousedown", onMousePing);
+  if (controls.force?.mouse) window.removeEventListener("mousedown", onMouseForcePing);
+}
+
+/**
+ * Install the mouse listeners for the current control configuration.
+ * @returns {void}
+ */
+function addMouseListeners() {
+  if (controls.pointer?.mouse) {
+    window.addEventListener("mousedown", onMousePointerDown);
+    window.addEventListener("mouseup", onMousePointerUp);
   }
-  logger.debug("Pointer on Force Ping", ev);
-  if (pointerManager) pointerManager.ping({ force: true });
+  if (controls.ping?.mouse) window.addEventListener("mousedown", onMousePing);
+  if (controls.force?.mouse) window.addEventListener("mousedown", onMouseForcePing);
 }

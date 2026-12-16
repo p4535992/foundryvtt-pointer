@@ -8,7 +8,7 @@ The validation gates for the current source are:
 
 - ESLint for JavaScript and a source-contract check for JSON, the three identity files, literal constants, version equality, and the translation layout.
 - Prettier formatting checks using the repository's configuration.
-- Behavioral tests with the built-in Node test runner for the module lifecycle, settings registration, API readiness, query registration, context menu hooks, the realtime pointer transport (force-only pan, scene and level filtering, volatile channel), the per-user container lifecycle, the design ping duration and the "Where is my token" chooser.
+- Behavioral tests with the built-in Node test runner for the module lifecycle, settings registration, API readiness, query registration, context menu hooks, the realtime pointer transport (scene and level filtering, the Show Cursor permission, volatile channel), the keybinding registration and flag synchronization, the canvas ping dispatch and ping style, the per-user container lifecycle, the design ping duration and the "Where is my token" chooser.
 - A production Vite build and distribution validation, including structural language namespaces, injected Sass identity, and reusable settings resources.
 - An isolated release build, exact-tag manifest validation, ZIP layout and checksum checks, and byte-for-byte comparison of both manifest copies.
 
@@ -75,6 +75,21 @@ Verified in that run:
 - The two game master tools, the design studio, the diagnostics window and the scene switch still behave as recorded above.
 
 Not covered by this run: the `levelId` filter with a multi-level scene, the `createUser` and `deleteUser` hooks with a real user change, the `canvasTearDown` release during a scene transition, the reduced-motion path, and the volatile channel under packet loss.
+
+### Keybindings and core ping run
+
+A fourth run on 2026-12-16 with the same Foundry VTT 14.371, D&D 5e 6.1.2 and GM plus PLAYER sessions exercised the keybinding and ping changes. The distribution was installed with `prepare --offline --module-dist --module-copy` and the run produced the artifact `dnd5e-20261216T174247Z-7df29a2d` with no page errors and no core races. `npm run check` passed with 26 Node tests.
+
+Verified in that run:
+
+- `game.keybindings.get("pointer", "pointer")` returns `[{ key: "KeyX", modifiers: [] }]` and `CONFIG.Canvas.pings.styles.pointer` is registered after initialization.
+- Holding `X` shows the pointer on both clients, the left-click ping appears on both clients, and the game master force ping pans the player's canvas to the pinged position and scale.
+- The ping is a Foundry ping in `canvas.controls.pings` whose animation duration equals the `pingDuration` of its design (`5000` ms for a design of `5` seconds).
+- The design studio control inputs show `X`, `Left Click` and `Right Click` and are picker-only.
+- Picking `Y` in the pointer control stores `Y` in the user flag and writes `[{ key: "KeyY", modifiers: [] }]` to Foundry's keybindings; restoring `X` returns the binding to `KeyX`.
+- The design studio, the diagnostics window, the game master tools and the scene switch still behave as recorded above.
+
+Not covered by this run: a binding changed from Foundry's Configure Controls screen, the `SHOW_CURSOR` and `PING_CANVAS` permissions with a restricted role, the reduced-motion pan, and a ping placed while the pointer is inactive with **Ping only when pointer is active?** enabled.
 
 ### Upstream issues
 

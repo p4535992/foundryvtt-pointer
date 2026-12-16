@@ -11,13 +11,17 @@ Notable changes to this module are recorded here. Entries are curated by maintai
 - Replaced the legacy ESLint, Prettier and EditorConfig setup with the template's flat ESLint configuration, shared formatting rules and `.githooks` pre-commit hook.
 - Replaced the Vitest suite with the Node.js built-in test runner.
 - Documented configuration, development, runtime, releasing and verification in `wiki/`.
-- Pointer motion travels over Foundry's volatile socket channel, while pings and stop messages stay on the reliable channel.
-- Pointer and ping designs are created for the local user at canvas ready and for other users on first use, so offline users no longer allocate textures.
+- Pointer motion travels over Foundry's volatile socket channel, while stop messages stay on the reliable channel.
+- Pointer designs are created for the local user at canvas ready and for other users on first use, so offline users no longer allocate textures.
 - Design animations and the force-ping pan honour the browser's reduced-motion preference.
 - `compatibility.verified` records the Foundry build used for the recorded runtime validation.
+- Pointer, ping and force-ping are registered as Foundry keybindings, so keyboard controls can be changed in **Configure Controls**; the design studio picker stores keys in Foundry's keybinding format and keeps mouse buttons for the studio.
+- Pings are placed through Foundry's `canvas.ping` and the user activity broadcast, with the module's ping design registered as a `CONFIG.Canvas.pings.styles` entry; the module socket now carries only pointer motion and stop messages.
+- Pointer motion and pings follow Foundry's **Show Cursor** and **Ping Canvas** permissions, and the pointer of a disconnected user is hidden.
 
 ### Added
 
+- The Italian translation (`src/lang/it.json`).
 - A public module API at `game.modules.get("pointer").api` with readiness, status, settings access and a native Foundry query service.
 - A client debug setting, a settings reset menu and an issue-tracker link in Foundry's settings.
 - Optional libWrapper integration with the attributed fallback shim.

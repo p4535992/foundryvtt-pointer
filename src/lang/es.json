@@ -132,6 +132,20 @@
       "Scene": "Escena",
       "Submit": "Cambiar de escena",
       "None": "Ninguna escena contiene un token tuyo."
+    },
+    "Keybindings": {
+      "Pointer": {
+        "Name": "Mostrar el puntero",
+        "Hint": "Mantén pulsado para mostrar el puntero personalizado mientras el cursor está sobre el lienzo."
+      },
+      "Ping": {
+        "Name": "Colocar una notificación",
+        "Hint": "Coloca la notificación personalizada en la posición actual del cursor."
+      },
+      "ForcePing": {
+        "Name": "Notificar y mover la vista de los jugadores",
+        "Hint": "Coloca la notificación personalizada y mueve la vista de todos los jugadores hasta ella. Solo para el director de juego."
+      }
     }
   }
 }

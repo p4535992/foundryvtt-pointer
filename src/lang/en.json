@@ -132,6 +132,20 @@
       "Scene": "Scene",
       "Submit": "Change Scene",
       "None": "No scene contains a token you own."
+    },
+    "Keybindings": {
+      "Pointer": {
+        "Name": "Show pointer",
+        "Hint": "Hold to show the custom pointer while the cursor is over the canvas."
+      },
+      "Ping": {
+        "Name": "Place a ping",
+        "Hint": "Place the custom ping at the current cursor position."
+      },
+      "ForcePing": {
+        "Name": "Ping and move player views",
+        "Hint": "Place the custom ping and move every player's view to it. Game master only."
+      }
     }
   }
 }

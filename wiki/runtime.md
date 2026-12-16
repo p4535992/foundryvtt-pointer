@@ -24,11 +24,12 @@ The runtime is JavaScript ES modules targeting Foundry VTT 14. Foundry loads the
 | `src/scripts/handlebars-helpers.js`            | Module-scoped template helper registration during init                                   |
 | `src/scripts/logger.js`                        | Module diagnostics and user-facing error reporting                                       |
 | `src/scripts/motion.js`                        | Read the browser's reduced-motion preference                                             |
-| `src/scripts/pointer-defaults.js`              | Authored designs and control defaults                                                    |
-| `src/scripts/pointer-manager.js`               | Realtime pointer and ping transport and the local control state                          |
-| `src/scripts/keybindings.js`                   | Per-user pointer, ping and force-ping listeners                                          |
-| `src/scripts/pixi/pointer.js`                  | `Pointer` and `Ping` canvas containers                                                   |
-| `src/scripts/pixi/container.js`                | Per-user containers on the canvas                                                        |
+| `src/scripts/pointer-defaults.js`              | Authored designs, control defaults and per-user design resolution                        |
+| `src/scripts/pointer-manager.js`               | Realtime pointer transport, canvas ping dispatch and the local control state             |
+| `src/scripts/keybindings.js`                   | Foundry keybindings, mouse controls and the stored control format                        |
+| `src/scripts/pixi/pointer.js`                  | `Pointer` canvas container                                                               |
+| `src/scripts/pixi/ping.js`                     | `PointerPing` and the `CONFIG.Canvas.pings.styles.pointer` registration                  |
+| `src/scripts/pixi/container.js`                | Per-user pointer containers on the canvas                                                |
 | `src/scripts/applications/module-settings.js`  | `ModuleSettingsApplication`                                                              |
 | `src/scripts/applications/pointer-settings.js` | `PointerSettingsMenu` design studio                                                      |
 | `src/scripts/applications/pull-players.js`     | `PullPlayersApplication` player chooser                                                  |
@@ -170,21 +171,22 @@ The [socketlib migration guide](socketlib-migration.md) lists the supported inst
 
 ## Realtime pointer transport
 
-The pointer and ping state is high-frequency and ephemeral, so it does not use the request/response query service. `PointerManager` uses Foundry's module socket channel `module.pointer` through the global `game.socket`:
+The pointer state is high-frequency and ephemeral, so it does not use the request/response query service. `PointerManager` uses Foundry's module socket channel `module.pointer` through the global `game.socket`:
 
-| Message                                                                | Meaning                                               |
-| ---------------------------------------------------------------------- | ----------------------------------------------------- |
-| `{ senderId, position, sceneId, levelId, type: "pointer" }`            | The sender's pointer moved to a world position        |
-| `{ senderId, position, sceneId, levelId, type: "ping", force, scale }` | The sender placed a ping, optionally forcing the view |
-| `{ senderId, stop: true }`                                             | The sender released the pointer control               |
+| Message                                                     | Meaning                                        |
+| ----------------------------------------------------------- | ---------------------------------------------- |
+| `{ senderId, position, sceneId, levelId, type: "pointer" }` | The sender's pointer moved to a world position |
+| `{ senderId, stop: true }`                                  | The sender released the pointer control        |
 
-The manager throttles pointer messages to 30 frames per second and sends them over `game.socket.volatile`, because a lost pointer position is replaced by the next one. Pings and stop messages use the reliable `game.socket.emit` path. Messages whose `sceneId` or `levelId` does not match the receiving canvas are ignored; a missing `levelId` on either side keeps the message valid.
+The manager throttles pointer messages to 30 frames per second and sends them over `game.socket.volatile`, because a lost pointer position is replaced by the next one. Stop messages use the reliable `game.socket.emit` path. Messages whose `sceneId` or `levelId` does not match the receiving canvas are ignored; a missing `levelId` on either side keeps the message valid. A user without the **Show Cursor** permission neither broadcasts its pointer nor sees another user's pointer, matching Foundry's own cursor visibility.
 
-A remote ping only moves the receiving canvas when the message carries `force`, so the game master's force-ping control moves every view while a normal ping stays where it was placed. The pan uses `canvas.animatePan`, or `canvas.pan` when the browser requests reduced motion. The same preference disables the rotation and scale timelines of a design.
+Pings do not use this channel. `PointerManager.ping` calls Foundry's `canvas.ping(position, { style: "pointer", pull, zoom, pointer: { userId } })`, which broadcasts the ping through the user activity API and draws it locally through `canvas.controls.handlePing`. The module registers `CONFIG.Canvas.pings.styles.pointer` during `init`; its `PointerPing` class extends `foundry.canvas.interaction.Ping`, draws the sender's ping design and uses the design `pingDuration` as Foundry's animation duration. Foundry therefore owns scene and level filtering, the off-screen arrow, the photosensitive style fallback and the `pull` pan of the game master's force ping. The ping control requires the **Ping Canvas** permission, as Foundry's own ping does.
 
-`PointerManager` registers `game.socket.on("module.pointer", …)` during `init` and listens for `canvasReady`, `canvasTearDown`, `createUser` and `deleteUser`. `canvasReady` installs a fresh `PointerContainer`; `canvasTearDown` destroys it before Foundry tears the canvas down. The container creates the local user's pointer and ping designs immediately and the designs of every other user on first use, so offline users allocate no textures. `createUser` adds a late user and `deleteUser` destroys that user's designs. Each `Ping` reads `pingDuration` from its design instead of a fixed lifetime.
+The force-ping pan uses `canvas.animatePan`; when the browser requests reduced motion, the module's `ControlsLayer#handlePing` wrapper pans with `canvas.pan` instead and clears the `pull` flag so Foundry does not pan twice. The same preference disables the rotation and scale timelines of a design.
 
-The local control state lives in `keybindings.js`. `initializeControls` reads the user flag `pointer.settings`, merges it with the authored defaults from `pointer-defaults.js`, removes the previous listeners and installs the new ones. The pointer control starts and stops the local tracking; the ping control places a ping; the GM-only force control also moves every player's view. `getKey` reads Foundry 14's `game.keyboard.moveKeys` set for numpad keys; the removed `game.keyboard.zoomKeys` property is no longer referenced.
+`PointerManager` registers `game.socket.on("module.pointer", …)` during `init` and listens for `canvasReady`, `canvasTearDown`, `createUser`, `deleteUser` and `userConnected`. `canvasReady` installs a fresh `PointerContainer`; `canvasTearDown` destroys it before Foundry tears the canvas down. The container creates the local user's pointer design immediately and the design of every other user on first use, so offline users allocate no textures. `createUser` adds a late user, `deleteUser` destroys that user's design and `userConnected` hides the pointer of a user who disconnected.
+
+The local control state lives in `keybindings.js`. `registerKeybindings` registers the `pointer`, `ping` and `forcePing` actions during `init`, so they appear in Foundry's **Configure Controls** screen; the force-ping action is GM-only. `initializeControls` reads the user flag `pointer.settings`, merges it with the authored defaults from `pointer-defaults.js`, installs mouse listeners only for controls stored as mouse buttons and mirrors the keyboard controls into Foundry's keybindings with `game.keybindings.set`. A stored control is a display string such as `X`, `Shift + X`, `Left Click` or `Shift + Right Click`; `parseControl` converts it to a `KeyboardEvent#code` binding or a mouse button and modifier list. `clientSettingChanged` copies a binding changed in Configure Controls back into the user flag, while an empty binding keeps the stored control. `getKey` and `getModifier` translate keyboard events for the design studio picker.
 
 This channel is separate from `ModuleSocket`. It has no authorization layer of its own and carries only positional data for active users; do not send commands or secrets through it. The module socket namespace in the manifest is enabled because the channel is part of the module's design.
 
@@ -196,7 +198,9 @@ This channel is separate from `ModuleSocket`. It has no authorization layer of i
 - The **General** tab edits the per-user controls and shows the GM action that copies the GM's settings to every user.
 - The **Chooser** tab selects the pointer and ping designs, creates and deletes designs, and hosts the live PIXI preview.
 
-The world setting `pointer.collection` stores the designs available to every user. The user flag `pointer.settings` stores the selected design ids and the control strings. `pointer-defaults.js` holds the authored designs and default controls; the settings application and the canvas containers both merge stored values over those defaults.
+The world setting `pointer.collection` stores the designs available to every user. The user flag `pointer.settings` stores the selected design ids and the control strings. `pointer-defaults.js` holds the authored designs and default controls; the settings application, the canvas containers and the ping style merge stored values over those defaults.
+
+The three control inputs are picker-only text fields. The first click or key press focuses a field and the next one stores the picked control: a mouse button with its modifiers, or a key with its modifiers. The stored keyboard controls are mirrored into Foundry's keybindings, so the same actions can also be changed in **Configure Controls**.
 
 Only users with the `SETTINGS_MODIFY` permission can create, edit or delete designs. The preview uses the canvas `PIXI` namespace provided by Foundry; the module never imports or bundles PIXI.js.
 
@@ -247,11 +251,11 @@ The design studio passes its partial path as the `designerTemplate` context valu
 
 ## Optional libWrapper integration
 
-The module registers no wrappers by default. Add an intentional definition in `src/scripts/wrappers.js` only when a feature needs it, and prefer public hooks or extension points when they fit.
+The module registers one wrapper: `foundry.canvas.layers.ControlsLayer.prototype.handlePing` pans instantly when the browser requests reduced motion and then draws the ping without Foundry's own pan. Add further definitions in `src/scripts/wrappers.js` only when a feature needs them, and prefer public hooks or extension points when they fit.
 
 The adapter selects `globalThis.libWrapper` when available. Its attributed fallback supports basic methods and getters/setters through explicit property paths, preserving the wrapped context and result. It does not promise complete libWrapper priorities, conflict handling, or unregistration. Features needing the full library should declare that dependency.
 
-A successful fallback registration logs a warning once and schedules a localized GM notification after Foundry is ready. An unchanged module has no fallback registration to warn about. Preserve the Rui Pinheiro attribution and the full notices in the distribution.
+A successful fallback registration logs a warning once and schedules a localized GM notification after Foundry is ready. Preserve the Rui Pinheiro attribution and the full notices in the distribution.
 
 ## Development reloads
 

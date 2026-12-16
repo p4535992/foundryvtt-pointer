@@ -4,7 +4,7 @@
  */
 
 import { FLAGS, MODULE_ID, MODULE_PATH, translationKey } from "../constants.js";
-import { getKey } from "../keybindings.js";
+import { getKey, getModifier } from "../keybindings.js";
 import { logger } from "../logger.js";
 import { DEFAULT_COLLECTION, mergeSettings } from "../pointer-defaults.js";
 import { Pointer } from "../pixi/pointer.js";
@@ -235,12 +235,12 @@ export class PointerSettingsMenu extends foundry.applications.api.HandlebarsAppl
         this._focusedControl = ev.currentTarget;
         return;
       }
-      let key = getKey(ev);
-      if (["Control", "Shift", "Alt", "Meta"].includes(key)) {
-        ev.currentTarget.value = key;
+      const modifier = getModifier(ev);
+      if (modifier) {
+        ev.currentTarget.value = modifier;
         return;
       }
-      ev.currentTarget.value = this._getMetaKeys(ev) + getKey(ev).toUpperCase();
+      ev.currentTarget.value = this._getMetaKeys(ev) + getKey(ev);
     });
   }
 

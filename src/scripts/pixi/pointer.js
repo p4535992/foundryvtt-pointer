@@ -25,7 +25,8 @@ export class Pointer extends PIXI.Container {
     this.gridSize = gridSize;
     /** @type {any} */
     this.timeline = undefined;
-    this.draw();
+    /** Promise resolved when the first sprite and its animations are ready. */
+    this.ready = this.draw();
   }
 
   /**
@@ -178,15 +179,6 @@ export class Pointer extends PIXI.Container {
   }
 
   /**
-   * Keep the pointer API compatible with the ping subclass.
-   * @param {object} [_position]
-   * @returns {void}
-   */
-  ping(_position) {
-    return;
-  }
-
-  /**
    * Destroy the container and stop its animation timeline.
    * @param {...unknown} args
    * @returns {void}
@@ -194,41 +186,5 @@ export class Pointer extends PIXI.Container {
   destroy(...args) {
     super.destroy(...args);
     this.timeline?.kill();
-  }
-}
-
-/**
- * Render a ping design that disappears after its configured duration.
- */
-export class Ping extends Pointer {
-  /**
-   * Draw the ping and restart its removal timeline.
-   * @param {object} [newData]
-   * @returns {Promise<void>}
-   */
-  async draw(newData) {
-    this.renderable = true;
-    await super.draw(newData);
-    if (newData?.position) {
-      if (!this.timeline) this.timeline = gsap.timeline();
-
-      const removeTween = this.timeline.getById("remove");
-      if (removeTween) {
-        this.timeline.remove(removeTween);
-      }
-      this.timeline.set(
-        this,
-        {
-          id: "remove",
-          onComplete: () => {
-            this.renderable = false;
-            this.timeline.pause();
-          },
-        },
-        this.pingDuration ?? 3,
-      );
-
-      this.timeline.restart();
-    } else this.renderable = false;
   }
 }

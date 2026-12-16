@@ -132,6 +132,20 @@
       "Scene": "Szene",
       "Submit": "Szene wechseln",
       "None": "Keine Szene enthält ein Token, das dir gehört."
+    },
+    "Keybindings": {
+      "Pointer": {
+        "Name": "Zeiger anzeigen",
+        "Hint": "Gedrückt halten, um den eigenen Zeiger anzuzeigen, während der Mauszeiger über der Arbeitsfläche ist."
+      },
+      "Ping": {
+        "Name": "Ping setzen",
+        "Hint": "Setzt den eigenen Ping an der aktuellen Position des Mauszeigers."
+      },
+      "ForcePing": {
+        "Name": "Ping mit Sichtfeldbewegung",
+        "Hint": "Setzt den eigenen Ping und zieht das Sichtfeld aller Spieler dorthin. Nur für die Spielleitung."
+      }
     }
   }
 }

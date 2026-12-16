@@ -3,7 +3,7 @@
  * @module
  */
 
-import { MODULE_PATH } from "./constants.js";
+import { FLAGS, MODULE_ID, MODULE_PATH } from "./constants.js";
 
 /**
  * Designs offered to a world before it customizes its collection.
@@ -278,4 +278,17 @@ export const DEFAULT_SETTINGS = {
  */
 export function mergeSettings(stored = {}) {
   return foundry.utils.mergeObject(foundry.utils.deepClone(DEFAULT_SETTINGS), stored ?? {});
+}
+
+/**
+ * Resolve the pointer and ping designs selected by a user.
+ * @param {object} user
+ * @returns {{pointer: object, ping: object}}
+ */
+export function resolveDesigns(user) {
+  const collection = globalThis.game?.settings?.get(MODULE_ID, "collection") || DEFAULT_COLLECTION;
+  const settings = mergeSettings(user?.getFlag?.(MODULE_ID, FLAGS.settings));
+  const pointer = collection.find((e) => e.id === settings.pointer) || collection[0];
+  const ping = collection.find((e) => e.id === settings.ping) || collection[1] || collection[0];
+  return { pointer, ping };
 }

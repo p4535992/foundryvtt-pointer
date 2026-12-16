@@ -20,6 +20,10 @@ const panCalls = [];
 const animatePanCalls = [];
 const notifications = [];
 const settingValues = new Map();
+const keybindingActions = new Map();
+const keybindingStored = new Map();
+const keybindingWrites = [];
+const pingCalls = [];
 let debugValue = false;
 
 const user = {
@@ -28,6 +32,7 @@ const user = {
   isGM: true,
   color: { css: "#ff0000" },
   can: () => true,
+  hasPermission: () => true,
   getFlag: () => undefined,
   setFlag: async () => {},
   unsetFlag: async () => {},
@@ -90,7 +95,7 @@ class SceneCollection extends Map {
 globalThis.PIXI = { Container: PixiContainer, Sprite: PixiSprite, Point: PixiPoint };
 globalThis.window = { addEventListener() {}, removeEventListener() {} };
 globalThis.Handlebars = { helpers, registerHelper: (values) => Object.assign(helpers, values) };
-globalThis.CONFIG = { queries };
+globalThis.CONFIG = { queries, Canvas: { pings: { styles: {} } } };
 globalThis.ui = { notifications: { info: (message) => notifications.push(message) } };
 globalThis.foundry = {
   applications: {
@@ -118,6 +123,21 @@ globalThis.foundry = {
       height: 10,
       width: 10,
     }),
+    layers: {
+      ControlsLayer: class {
+        /**
+         * Record the ping Foundry would draw.
+         * @param {object} pingUser
+         * @param {{x: number, y: number}} position
+         * @param {object} data
+         * @returns {Promise<boolean>}
+         */
+        async handlePing(pingUser, position, data) {
+          pingCalls.push([pingUser, position, data]);
+          return true;
+        }
+      },
+    },
   },
   utils: {
     mergeObject: (target, ...sources) => Object.assign(target, ...sources),
@@ -172,6 +192,22 @@ globalThis.game = {
       return value;
     },
   },
+  keybindings: {
+    register(namespace, action, data) {
+      keybindingActions.set(`${namespace}.${action}`, data);
+    },
+    get(namespace, action) {
+      const id = `${namespace}.${action}`;
+      if (!keybindingActions.has(id)) throw new Error("This is not a registered keybind action");
+      return keybindingStored.get(id) ?? keybindingActions.get(id).editable ?? [];
+    },
+    async set(namespace, action, bindings) {
+      const id = `${namespace}.${action}`;
+      if (!keybindingActions.has(id)) throw new Error("This is not a registered keybind");
+      keybindingWrites.push([id, bindings]);
+      keybindingStored.set(id, bindings);
+    },
+  },
 };
 globalThis.canvas = {
   controls: { pointer: null },
@@ -179,6 +215,10 @@ globalThis.canvas = {
   level: { id: "level-1" },
   grid: { size: 100 },
   stage: { scale: { x: 1 } },
+  async ping(position, options) {
+    pingCalls.push([user, position, options]);
+    return true;
+  },
   pan(options) {
     panCalls.push(options);
   },
@@ -188,6 +228,7 @@ globalThis.canvas = {
 };
 globalThis.Hooks = {
   on: (name, handler) => hookHandlers.set(name, handler),
+  once: (name, handler) => hookHandlers.set(name, handler),
   callAll: (...args) => emitted.push(args),
 };
 
@@ -220,6 +261,10 @@ test("init registers settings, the design studio, the API and the query handlers
   assert.equal(typeof hookHandlers.get("deleteUser"), "function");
   assert.equal(typeof hookHandlers.get("getUserContextOptions"), "function");
   assert.equal(typeof hookHandlers.get("getSceneContextOptions"), "function");
+  assert.deepEqual([...keybindingActions.keys()].sort(), ["pointer.forcePing", "pointer.ping", "pointer.pointer"]);
+  assert.equal(keybindingActions.get("pointer.pointer").editable[0].key, "KeyX");
+  assert.equal(keybindingActions.get("pointer.forcePing").restricted, true);
+  assert.equal(typeof globalThis.CONFIG.Canvas.pings.styles.pointer?.class, "function");
   assert.equal(moduleApi.ready, false);
   assert.equal(moduleRecord.socket, true);
 });
@@ -255,6 +300,53 @@ test("ready loads templates, exposes the socket service and resolves readiness",
     socketActive: true,
     socketProvider: "foundry",
   });
+});
+
+test("the controls mirror the user flag into Foundry keybindings", async () => {
+  const { initializeControls } = await import("../src/scripts/keybindings.js");
+  const previousGetFlag = user.getFlag;
+  user.getFlag = () => ({
+    controls: { pointer: { key: "Shift + X" }, ping: { key: "Left Click", force: "Right Click" } },
+  });
+  keybindingWrites.length = 0;
+  try {
+    initializeControls(pointerManager);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(keybindingWrites, [["pointer.pointer", [{ key: "KeyX", modifiers: ["Shift"] }]]]);
+
+    // The same stored controls do not rewrite Foundry's setting.
+    keybindingWrites.length = 0;
+    initializeControls(pointerManager);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(keybindingWrites, []);
+  } finally {
+    user.getFlag = previousGetFlag;
+    initializeControls(pointerManager);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+});
+
+test("a binding changed in Configure Controls is copied back into the user flag", async () => {
+  const { onClientSettingChanged } = await import("../src/scripts/keybindings.js");
+  const previousGetFlag = user.getFlag;
+  const previousSetFlag = user.setFlag;
+  const writes = [];
+  user.getFlag = () => ({
+    controls: { pointer: { key: "X" }, ping: { key: "Left Click", force: "Right Click" } },
+  });
+  user.setFlag = async (moduleId, flag, value) => writes.push(value);
+  keybindingStored.set("pointer.ping", [{ key: "KeyQ", modifiers: [] }]);
+  try {
+    onClientSettingChanged("core.keybindings");
+    assert.equal(writes.length, 1);
+    assert.equal(writes[0].controls.ping.key, "Q");
+    assert.equal(writes[0].controls.pointer.key, "X");
+    assert.equal(writes[0].controls.ping.force, "Right Click");
+  } finally {
+    keybindingStored.delete("pointer.ping");
+    user.getFlag = previousGetFlag;
+    user.setFlag = previousSetFlag;
+  }
 });
 
 test("the pull players chooser lists active players and pre-selects those with a character", async () => {
@@ -328,34 +420,27 @@ test("the pull players chooser pulls only the checked players to the chosen scen
   }
 });
 
-test("a remote ping moves the view only when the game master forces it", () => {
-  const pings = [];
-  globalThis.canvas.controls.pointer = {
-    hidePointer() {},
-    movePointer() {},
-    ping: (options) => pings.push(options),
-  };
-  animatePanCalls.length = 0;
+test("a forced ping pans instantly when the browser requests reduced motion", async () => {
+  const previousMatchMedia = globalThis.matchMedia;
+  globalThis.matchMedia = () => ({ matches: true });
   panCalls.length = 0;
-  const message = {
-    senderId: "player-1",
-    type: "ping",
-    sceneId: "scene-1",
-    levelId: "level-1",
-    position: { x: 10, y: 20 },
-    scale: 1.5,
-    force: false,
-  };
+  pingCalls.length = 0;
+  const layer = new globalThis.foundry.canvas.layers.ControlsLayer();
 
-  pointerManager._socketHandler(message);
-  assert.equal(pings.length, 1);
-  assert.equal(animatePanCalls.length, 0);
-  assert.equal(panCalls.length, 0);
+  try {
+    await layer.handlePing(user, { x: 10, y: 20 }, { pointer: { userId: user.id }, pull: true, zoom: 1.5 });
+    assert.deepEqual(panCalls, [{ x: 10, y: 20, scale: 1.5 }]);
+    assert.equal(pingCalls.length, 1);
+    assert.equal(pingCalls[0][2].pull, false);
 
-  pointerManager._socketHandler({ ...message, force: true });
-  assert.equal(pings.length, 2);
-  assert.deepEqual(animatePanCalls, [{ x: 10, y: 20, scale: 1.5 }]);
-  globalThis.canvas.controls.pointer = null;
+    panCalls.length = 0;
+    globalThis.matchMedia = () => ({ matches: false });
+    await layer.handlePing(user, { x: 10, y: 20 }, { pointer: { userId: user.id }, pull: true, zoom: 1.5 });
+    assert.deepEqual(panCalls, []);
+    assert.equal(pingCalls.at(-1)[2].pull, true);
+  } finally {
+    globalThis.matchMedia = previousMatchMedia;
+  }
 });
 
 test("remote messages from another scene or level are ignored", () => {
@@ -418,24 +503,27 @@ test("pointer motion uses the volatile socket channel and reports the level", ()
   globalThis.canvas.controls.pointer = null;
 });
 
-test("the local ping reports the level and pans only when forced", () => {
-  const pings = [];
+test("the local ping goes through Foundry's canvas ping", async () => {
   globalThis.canvas.controls.pointer = {
     getMouseWorldCoord: () => ({ x: 7, y: 8 }),
-    ping: (options) => pings.push(options),
   };
+  pingCalls.length = 0;
   socketEmits.length = 0;
-  animatePanCalls.length = 0;
 
-  pointerManager.ping();
-  assert.equal(animatePanCalls.length, 0);
-  assert.equal(socketEmits.length, 1);
-  assert.equal(socketEmits[0].data.levelId, "level-1");
-  assert.equal(socketEmits[0].data.force, false);
+  await pointerManager.ping();
+  assert.deepEqual(pingCalls.at(-1), [
+    user,
+    { x: 7, y: 8 },
+    { style: "pointer", pull: false, zoom: 1, pointer: { userId: user.id } },
+  ]);
+  assert.equal(socketEmits.length, 0);
 
-  pointerManager.ping({ force: true, position: { x: 1, y: 2 }, scale: 2 });
-  assert.deepEqual(animatePanCalls, [{ x: 1, y: 2, scale: 2 }]);
-  assert.equal(pings.length, 2);
+  await pointerManager.ping({ force: true, position: { x: 1, y: 2 }, scale: 2 });
+  assert.deepEqual(pingCalls.at(-1), [
+    user,
+    { x: 1, y: 2 },
+    { style: "pointer", pull: true, zoom: 2, pointer: { userId: user.id } },
+  ]);
   globalThis.canvas.controls.pointer = null;
 });
 
@@ -488,28 +576,25 @@ test("the pointer container creates user designs on demand", async () => {
   const other = { id: "other-user", color: { css: "#00ff00" }, getFlag: () => undefined };
   users.set(other.id, other);
   const container = new PointerContainer();
-  // Only the local designs exist until another user needs them.
+  // Only the local design exists until another user needs it.
   assert.deepEqual(Object.keys(container._users), [user.id]);
-  assert.equal(container.children.length, 2);
+  assert.equal(container.children.length, 1);
 
   try {
     const local = container._users[user.id];
     assert.equal(local.pointer.renderable, false);
-    assert.equal(local.ping.renderable, false);
-    assert.equal(local.ping.pingDuration, 4);
 
     container.addUser(other);
     assert.deepEqual(Object.keys(container._users).sort(), [other.id, user.id].sort());
-    assert.equal(container.children.length, 4);
+    assert.equal(container.children.length, 2);
 
     container.removeUser(other.id);
     assert.deepEqual(Object.keys(container._users), [user.id]);
-    assert.equal(container.children.length, 2);
+    assert.equal(container.children.length, 1);
 
     container.removeUser(user.id);
     assert.deepEqual(Object.keys(container._users), []);
     assert.equal(local.pointer.destroyed, true);
-    assert.equal(local.ping.destroyed, true);
     // Let the pending texture loads finish before the test ends.
     await new Promise((resolve) => setTimeout(resolve, 0));
   } finally {
@@ -519,14 +604,35 @@ test("the pointer container creates user designs on demand", async () => {
 });
 
 test("a ping uses the duration of its design", async () => {
-  const { Ping } = await import("../src/scripts/pixi/pointer.js");
-  const ping = new Ping({ pingDuration: 5 }, user.id);
-  assert.equal(ping.pingDuration, 5);
-  ping.destroy();
+  const { PointerPing } = await import("../src/scripts/pixi/ping.js");
+  const collectionId = `${MODULE_ID}.collection`;
+  const previousCollection = settingValues.get(collectionId);
+  const design = (id, pingDuration) => ({
+    id,
+    name: id,
+    img: `${id}.svg`,
+    scale: 1,
+    angle: 0,
+    offset: { x: 0, y: 0 },
+    tint: { useUser: true, color: "#ffffff" },
+    pingDuration,
+  });
+  settingValues.set(collectionId, [design("pointer-1", 1), design("ping-1", 5)]);
 
-  const fallback = new Ping({}, user.id);
-  assert.equal(fallback.pingDuration, 3);
-  fallback.destroy();
+  try {
+    const ping = new PointerPing({ x: 10, y: 20 }, { pointer: { userId: user.id } });
+    assert.equal(ping.options.duration, 5000);
+    assert.equal(ping.x, 10);
+    assert.equal(ping.y, 20);
+    ping.destroy();
+
+    settingValues.set(collectionId, [design("pointer-1", 1), design("ping-1", 0)]);
+    const fallback = new PointerPing({ x: 0, y: 0 }, { pointer: { userId: user.id } });
+    assert.equal(fallback.options.duration, 3000);
+    fallback.destroy();
+  } finally {
+    settingValues.set(collectionId, previousCollection);
+  }
 });
 
 test("the Players list menu exposes the where-is-my-token entry only for the current user", () => {
