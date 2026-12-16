@@ -62,7 +62,7 @@ To install this module manually:
 
 Press buttons, stuff happens! Press a button and a pointer will follow your mouse while the button is pressed. Press another button and a stationary ping will appear at your cursor position, which disappears after some time. As GM you can even press another different button and a stationary ping will appear _and_ every player's view will get moved to that ping!
 
-Each clip below is also kept as a WebM recording in [wiki/videos](wiki/videos).
+Each clip below is also kept as a WebM recording in [wiki/videos](wiki/videos). The ping, force ping and no-pull clips show two clients at once: the player view on the left and the game master view on the right.
 
 ### Pointer
 
@@ -74,17 +74,17 @@ Hold the pointer control (`X` by default) and the pointer follows the mouse over
 
 Left click while the pointer is active to place a ping at the cursor position:
 
-![](wiki/images/ping.gif)
+![](wiki/images/ping-split.gif)
 
 ### Force ping and camera control
 
 As GM, right click while the pointer is active to place a ping **and** move every player's view to it:
 
-![](wiki/images/force-ping.gif)
+![](wiki/images/force-ping-split.gif)
 
 Hold the **Ping without moving the camera** control (`N` by default) while placing the force ping to draw the ping without moving any camera, for that ping only:
 
-![](wiki/images/no-pull.gif)
+![](wiki/images/no-pull-split.gif)
 
 ### Settings menu
 
