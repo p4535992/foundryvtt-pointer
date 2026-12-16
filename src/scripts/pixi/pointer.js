@@ -93,11 +93,8 @@ export class Pointer extends PIXI.Container {
 
     if (newData.tint) {
       if (this.data.tint.useUser) {
-        if (foundry.utils.isNewerVersion(game.version, 12)) {
-          this.sprite.tint = Number("0x" + game.users.get(this.userId).color.css.slice(1));
-        } else {
-          this.sprite.tint = Number("0x" + game.users.get(this.userId).color.slice(1));
-        }
+        // Foundry 14 exposes the user colour as a Color instance.
+        this.sprite.tint = Number("0x" + game.users.get(this.userId).color.css.slice(1));
       } else {
         this.sprite.tint = Number("0x" + data.tint.color.slice(1));
       }

@@ -176,7 +176,7 @@ The manager throttles pointer messages to 30 frames per second and ignores messa
 
 `PointerManager` registers `game.socket.on("module.pointer", …)` during `init` and listens for `canvasReady`. On every canvas replacement it destroys the previous `PointerContainer` and installs a new one, so a scene change never leaves destroyed children behind.
 
-The local control state lives in `keybindings.js`. `initializeControls` reads the user flag `pointer.settings`, merges it with the authored defaults from `pointer-defaults.js`, removes the previous listeners and installs the new ones. The pointer control starts and stops the local tracking; the ping control places a ping; the GM-only force control also moves every player's view.
+The local control state lives in `keybindings.js`. `initializeControls` reads the user flag `pointer.settings`, merges it with the authored defaults from `pointer-defaults.js`, removes the previous listeners and installs the new ones. The pointer control starts and stops the local tracking; the ping control places a ping; the GM-only force control also moves every player's view. `getKey` reads Foundry 14's `game.keyboard.moveKeys` set for numpad keys; the removed `game.keyboard.zoomKeys` property is no longer referenced.
 
 This channel is separate from `ModuleSocket`. It has no authorization layer of its own and carries only positional data for active users; do not send commands or secrets through it. The module socket namespace in the manifest is enabled because the channel is part of the module's design.
 
@@ -191,6 +191,10 @@ This channel is separate from `ModuleSocket`. It has no authorization layer of i
 The world setting `pointer.collection` stores the designs available to every user. The user flag `pointer.settings` stores the selected design ids and the control strings. `pointer-defaults.js` holds the authored designs and default controls; the settings application and the canvas containers both merge stored values over those defaults.
 
 Only users with the `SETTINGS_MODIFY` permission can create, edit or delete designs. The preview uses the canvas `PIXI` namespace provided by Foundry; the module never imports or bundles PIXI.js.
+
+Foundry 14 reads the ApplicationV2 form options `handler`, `submitOnChange` and `closeOnSubmit`; `submitOnClose` belongs to the legacy FormApplication and is ignored by ApplicationV2, so the studio does not declare it. A submit saves the edited design once and then stores the user's selection in the user flag.
+
+Write Handlebars subexpressions inside HTML attributes with single-quoted string arguments, for example `title="{{pointer-t 'General.delete'}}"`. Prettier escapes double quotes to `&quot;` when it formats a double-quoted attribute, and Foundry's Handlebars parser rejects that entity inside an expression.
 
 ## Settings application, localization, and styles
 
@@ -228,7 +232,7 @@ CSS can update through Vite hot replacement. Runtime JavaScript, templates, tran
 
 ## Runtime smoke test
 
-Use a licensed Foundry installation and a disposable world. Record the exact Foundry build and client roles in [verification](verification.md) before setting `compatibility.verified`.
+Use a licensed Foundry installation and a disposable world. Record the exact Foundry build and client roles in [verification](verification.md) before setting `compatibility.verified`. Steps 1 to 8 were exercised on Foundry VTT 14.371 with D&D 5e 6.1.2; the [verification record](verification.md#foundry-runtime-validation) lists the checks and the remaining gaps.
 
 1. Install the built ZIP or link the build, enable the module, and reload. Confirm clean initialization with a GM and player client.
 2. Retrieve `game.modules.get(MODULE_ID).api`, await `whenReady`, and check its identity, ready status, and `getStatus()` snapshot.

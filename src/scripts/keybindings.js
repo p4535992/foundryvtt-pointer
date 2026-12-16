@@ -34,7 +34,8 @@ export function initializeControls(manager) {
 export function getKey(event) {
   if (event.code === "Space") return event.code;
   if (/^Digit/.test(event.code)) return event.code[5];
-  if (event.location === 3 && (event.code in game.keyboard.moveKeys || event.code in game.keyboard.zoomKeys)) {
+  // Foundry 14 exposes the movement bindings as a Set and has no zoom-key set.
+  if (event.location === 3 && game.keyboard.moveKeys.has(event.code)) {
     return event.code;
   }
   return event.key;

@@ -90,10 +90,9 @@ export class PointerContainer extends PIXI.Container {
    */
   updateUserColor(user) {
     if (!this._users[user.id]) return;
-    const pointer = this._users[user.id].pointer;
-    pointer.update({ tint: pointer.tint });
-    const ping = this._users[user.id].ping;
-    ping.update({ tint: ping.tint });
+    // Redraw with the stored design so the tint reads the user's current colour.
+    this._users[user.id].pointer.draw();
+    this._users[user.id].ping.draw();
   }
 
   /**

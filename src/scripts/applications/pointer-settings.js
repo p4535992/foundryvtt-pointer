@@ -21,7 +21,6 @@ export class PointerSettingsMenu extends foundry.applications.api.HandlebarsAppl
     form: {
       /** Submit handler for the design studio form. */
       handler: PointerSettingsMenu.myOnSubmit,
-      submitOnClose: true,
       submitOnChange: true,
       closeOnSubmit: false,
     },
@@ -292,7 +291,7 @@ export class PointerSettingsMenu extends foundry.applications.api.HandlebarsAppl
    * @returns {object}
    */
   _prepareContext(options) {
-    let data = foundry.utils.mergeObject(options, this.userData);
+    let data = foundry.utils.mergeObject({}, options);
     data = foundry.utils.mergeObject(data, this.userData);
 
     data.canConfigure = this.canConfigure;
@@ -382,9 +381,7 @@ export class PointerSettingsMenu extends foundry.applications.api.HandlebarsAppl
   static async myOnSubmit(event, form, formData) {
     const data = foundry.utils.expandObject(formData.object);
     if (this.canConfigure) {
-      this.pointer.save();
-      data.pointer.img = this.pointer.data.img;
-      this.pointer.save(data.pointer);
+      await this.pointer.save();
     }
     if (event.currentTarget?.closest(".designer")) {
       return;

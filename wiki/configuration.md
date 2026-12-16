@@ -50,6 +50,8 @@ There are deliberately no inactive `.eslintrc.json` or `.eslintignore` files in 
 
 The Handlebars formatter choice does not add Angular to the module or change its runtime template engine. Foundry still renders the templates with Handlebars. Review the formatter's diff when introducing new Handlebars constructs; changing the formatter parser is a separate decision from changing the UI framework.
 
+Prettier rewrites double quotes inside a double-quoted HTML attribute as `&quot;`, so `{{pointer-t "General.delete"}}` becomes `{{pointer-t &quot;General.delete&quot;}}`, which Foundry's Handlebars parser rejects with a parse error at render time. Use single-quoted string arguments inside attributes, for example `title="{{pointer-t 'General.delete'}}"`, which survives formatting unchanged.
+
 `.editorconfig` matches these indentation rules rather than asking editors to use two spaces everywhere while Prettier uses four for templates and styles. Markdown trailing spaces are preserved because they can represent an intentional line break.
 
 Run the separate checks when development dependencies are installed:

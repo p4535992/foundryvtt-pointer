@@ -22,6 +22,13 @@ Notable changes to this module are recorded here. Entries are curated by maintai
 
 - The unused Svelte, TyphonJS, Font Awesome, Moment and Rollup build dependencies, the legacy `utils/` scripts and the Gulp backup directory.
 
+### Fixed
+
+- The design studio template uses a single-quoted Handlebars argument inside its delete tooltip, so Foundry 14's Handlebars parser no longer rejects the `&quot;` entity left by the formatter.
+- The control matcher reads Foundry 14's `game.keyboard.moveKeys` set instead of the removed `zoomKeys` property, so pressing a numpad key no longer raises an error.
+- Changing a user's colour redraws the pointer and ping from the stored design instead of merging a numeric tint into the design data.
+- The design studio no longer declares the ApplicationV2-ignored `submitOnClose` form option and saves the edited design once per submit.
+
 ## [14.0.0] - 2026-12-16
 
 ### Added

@@ -28,9 +28,23 @@ The project was moved onto the template layout without changing the user-visible
 
 ## Foundry runtime validation
 
-No Foundry runtime validation has been recorded for the migrated layout yet. The previous release history covers earlier module versions and does not verify this source tree.
+The migrated layout was exercised on 2026-12-16 with Foundry VTT 14.371 (Node 26.13.1) and D&D 5e 6.1.2 in a disposable world, using separate GM and PLAYER browser sessions. The built distribution was installed in a local Foundry laboratory, the server was started from the bundled Foundry build, and Chromium opened both clients.
 
-Before setting `compatibility.verified` for a release of this layout, complete the [runtime smoke tests](runtime.md#runtime-smoke-test) with a licensed Foundry 14 build and separate GM and player browser sessions. Record the exact build, the system and version, and the client roles used.
+Verified in that run:
+
+- The module initializes, activates and reports `api.getStatus()` as `{ ready: true, status: "ready", socketActive: true, socketProvider: "foundry" }` without JavaScript exceptions after login.
+- `canvas.controls.pointer` holds one pointer and one ping container per world user, and the world collection contains the six authored designs.
+- Holding the pointer control (`X`) shows the pointer locally and on the second client, moving the mouse updates its world position, a left click places a ping on both clients, and releasing the control hides the pointer on both clients.
+- A numpad key press does not raise an error in the control matcher.
+- A user colour change redraws the pointer and ping from the stored design.
+- The design studio renders its three tabs, the chooser, the preview canvas and the GM actions; editing the scale persists in the world collection, selecting another design loads it into the designer, and creating then deleting a design returns the collection to its previous size.
+- The diagnostics window renders with the debug toggle and the installed version, and the module category in Configure Settings shows the issue-tracker link.
+
+That run found three defects that only appear on Foundry 14 and are fixed in the source: an HTML entity inside a Handlebars subexpression that the core parser rejects, the removed `game.keyboard.zoomKeys` property, and a numeric tint merged into the stored design when a user colour changes.
+
+Not yet covered by a recorded run: the GM force ping moving the player view, the GM action that applies settings to every user, container recreation after a scene change, video pointer sources, locales other than English, and systems other than D&D 5e.
+
+Before setting `compatibility.verified` for a release of this layout, complete the remaining [runtime smoke tests](runtime.md#runtime-smoke-test) on the target build and record the exact build, the system and version, and the client roles used.
 
 ## Maintaining the verification record
 

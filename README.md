@@ -35,6 +35,20 @@ Hotkeys, pings, pointers and animations are configured per user, and the GM can 
 - Configure the pointer, ping and force-ping controls per user, and let the GM apply their own controls to every user.
 - Enable diagnostic logging for your own client from the module settings.
 
+## Compatibility
+
+Foundry Virtual Tabletop 14 (verified on build 14.371). The module has no required dependencies; the pointer and ping transport uses Foundry's own module socket.
+
+## Default controls
+
+| Action                   | Default control | Notes                                                                                           |
+| ------------------------ | --------------- | ----------------------------------------------------------------------------------------------- |
+| Pointer                  | `X` (hold)      | The pointer follows the mouse while the control is held and the cursor is over the canvas.      |
+| Ping                     | Left click      | Only while the pointer is active, because **Ping only when pointer is active?** starts enabled. |
+| Move player view on ping | Right click     | Game master only. Places a ping and moves every player's view to it.                            |
+
+Every user can change these controls and choose a different pointer and ping design in the design studio.
+
 ## Installation
 
 It is always easiest to install modules from the in-game add-on browser.
@@ -56,8 +70,13 @@ Press buttons, stuff happens! Press a button and a pointer will follow your mous
 
 ### Settings menu
 
-The pointer, pings and buttons are customizable using the settings menu. Here you can choose different images, or videos and apply some basic transformations as well as animations to them.
-To make setup easier for players the GM can decide to force their settings onto all players! (This will not stop them from changing those afterwards.)
+Open **Configure Settings → PnP - Pointer and Pings! → Settings and Design Studio**. The window has three tabs:
+
+- **Info** explains the module and links to the issue tracker and changelog.
+- **General** edits your pointer, ping and force-ping controls. The GM also finds the button that copies their own controls and selected designs to every user; players can still change them afterwards.
+- **Chooser** selects the pointer and the ping design, creates and deletes designs, and hosts the preview.
+
+The module's category in Configure Settings also contains the client **Enable debug logging** switch and the **Restore defaults** menu.
 
 ### Creating pointers and pings
 

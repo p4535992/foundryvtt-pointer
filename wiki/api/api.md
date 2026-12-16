@@ -28,6 +28,20 @@ export async function inspectModule(api) {
 - `getStatus()` returns a snapshot with `id`, `title`, `version`, `ready`, `status`, `socketActive`, and `socketProvider`. The provider is `"foundry"` while the service is active and `null` otherwise.
 - `openSettings()` and its alias `open()` wait for readiness and return a promise for the rendered settings application.
 
+A ready client reports:
+
+```json
+{
+    "id": "pointer",
+    "title": "PnP - Pointer and Pings!",
+    "version": "14.0.0",
+    "ready": true,
+    "status": "ready",
+    "socketActive": true,
+    "socketProvider": "foundry"
+}
+```
+
 An integration that starts before the module can register a listener for the module-specific ready hook. Foundry passes the initialized API to the callback.
 
 ```js
