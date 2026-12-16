@@ -19,6 +19,7 @@ Notable changes to this module are recorded here. Entries are curated by maintai
 - Pings are placed through Foundry's `canvas.ping` and the user activity broadcast, with the module's ping design registered as a `CONFIG.Canvas.pings.styles` entry; the module socket now carries only pointer motion and stop messages.
 - Pointer motion and pings follow Foundry's **Show Cursor** and **Ping Canvas** permissions, and the pointer of a disconnected user is hidden.
 - The GM-only **Ping without moving the camera** keybinding (`N` by default) keeps every camera still for the force pings placed while it is held, complementing the **Move camera on force ping** client switch.
+- The ping wrapper leaves pings of another scene, and pings that arrive before the canvas is ready, to Foundry, which drops them, so the reduced-motion pan can never move a view for a ping the client does not display.
 
 ### Added
 

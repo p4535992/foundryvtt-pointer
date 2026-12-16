@@ -210,6 +210,7 @@ globalThis.game = {
   },
 };
 globalThis.canvas = {
+  ready: true,
   controls: { pointer: null },
   scene: { id: "scene-1" },
   level: { id: "level-1" },
@@ -436,16 +437,59 @@ test("a forced ping pans instantly when the browser requests reduced motion", as
   const layer = new globalThis.foundry.canvas.layers.ControlsLayer();
 
   try {
-    await layer.handlePing(user, { x: 10, y: 20 }, { pointer: { userId: user.id }, pull: true, zoom: 1.5 });
+    await layer.handlePing(
+      user,
+      { x: 10, y: 20 },
+      {
+        scene: "scene-1",
+        pointer: { userId: user.id },
+        pull: true,
+        zoom: 1.5,
+      },
+    );
     assert.deepEqual(panCalls, [{ x: 10, y: 20, scale: 1.5 }]);
     assert.equal(pingCalls.length, 1);
     assert.equal(pingCalls[0][2].pull, false);
 
     panCalls.length = 0;
     globalThis.matchMedia = () => ({ matches: false });
-    await layer.handlePing(user, { x: 10, y: 20 }, { pointer: { userId: user.id }, pull: true, zoom: 1.5 });
+    await layer.handlePing(
+      user,
+      { x: 10, y: 20 },
+      {
+        scene: "scene-1",
+        pointer: { userId: user.id },
+        pull: true,
+        zoom: 1.5,
+      },
+    );
     assert.deepEqual(panCalls, []);
     assert.equal(pingCalls.at(-1)[2].pull, true);
+  } finally {
+    globalThis.matchMedia = previousMatchMedia;
+  }
+});
+
+test("a force ping of another scene never moves the camera", async () => {
+  const previousMatchMedia = globalThis.matchMedia;
+  globalThis.matchMedia = () => ({ matches: true });
+  panCalls.length = 0;
+  pingCalls.length = 0;
+  const layer = new globalThis.foundry.canvas.layers.ControlsLayer();
+
+  try {
+    await layer.handlePing(
+      user,
+      { x: 10, y: 20 },
+      {
+        scene: "other-scene",
+        pointer: { userId: user.id },
+        pull: true,
+        zoom: 1.5,
+      },
+    );
+    assert.deepEqual(panCalls, []);
+    assert.equal(pingCalls[0][2].pull, true);
   } finally {
     globalThis.matchMedia = previousMatchMedia;
   }
@@ -457,10 +501,19 @@ test("a force ping keeps the camera still when the client disabled the pull", as
 
   try {
     await globalThis.game.settings.set(MODULE_ID, "pingPull", false);
-    await layer.handlePing(user, { x: 10, y: 20 }, { pointer: { userId: user.id }, pull: true, zoom: 1.5 });
+    await layer.handlePing(
+      user,
+      { x: 10, y: 20 },
+      {
+        scene: "scene-1",
+        pointer: { userId: user.id },
+        pull: true,
+        zoom: 1.5,
+      },
+    );
     assert.equal(pingCalls.at(-1)[2].pull, false);
 
-    await layer.handlePing(user, { x: 10, y: 20 }, { pull: true, zoom: 1.5 });
+    await layer.handlePing(user, { x: 10, y: 20 }, { scene: "scene-1", pull: true, zoom: 1.5 });
     assert.equal(pingCalls.at(-1)[2].pull, true);
   } finally {
     await globalThis.game.settings.set(MODULE_ID, "pingPull", true);

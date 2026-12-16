@@ -15,7 +15,8 @@ const definitions = [
     target: "foundry.canvas.layers.ControlsLayer.prototype.handlePing",
     /**
      * Draw this module's pings without moving the camera when the client disabled the pull, and pan
-     * instantly when the browser requests reduced motion.
+     * instantly when the browser requests reduced motion. A ping of another scene is left to Foundry,
+     * which drops it.
      * @param {(...args: unknown[]) => unknown} wrapped
      * @param {object} user
      * @param {{x: number, y: number}} position
@@ -24,6 +25,8 @@ const definitions = [
      */
     wrapper(wrapped, user, position, data = {}) {
       if (!data?.pointer) return wrapped.call(this, user, position, data);
+      // Foundry draws a ping only when the canvas is ready and views the pinged scene.
+      if (!canvas.ready || canvas.scene?.id !== data.scene) return wrapped.call(this, user, position, data);
       const pull = Boolean(data.pull) && isPingPullEnabled();
       if (pull && prefersReducedMotion()) {
         canvas.pan({ x: position.x, y: position.y, scale: data.zoom ?? canvas.stage.scale.x });

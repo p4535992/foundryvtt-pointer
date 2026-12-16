@@ -120,6 +120,18 @@ Verified in that run:
 - Releasing `N` restores the pull: the next force ping pans the player's canvas again.
 - The **Move camera on force ping** switch and the pointer control restore checks of the previous run still pass.
 
+### Cross-scene ping run
+
+A seventh run on 2026-12-16 with the same Foundry VTT 14.371, D&D 5e 6.1.2 and GM plus PLAYER sessions checked that a force ping stays on the game master's scene. The distribution was installed with `prepare --offline --module-dist --module-copy` and the run produced the artifact `dnd5e-20261216T191251Z-b74049ca` with no page errors and no core races. `npm run check` passed with 29 Node tests.
+
+Verified in that run:
+
+- With the player viewing another scene, a game master force ping is neither drawn nor panned on the player client (`pans: []`, `draws: 0`), while the ping is placed on the game master's client.
+- The player returns to the game master's scene afterwards.
+- The scene switch, no-pull keybinding, pull switch and pointer control checks of the previous runs still pass.
+
+Foundry 14 levels follow the same rule in core: the activity handler drops the ping unless the sender's `viewedLevel` matches the receiving `canvas.level`. The lab world has one level per scene, so the level case is covered by that core check and by the unit test "a force ping of another scene never moves the camera", which exercises the wrapper guard, not by a separate lab run.
+
 ### Pointer issues
 
 Two issues of this module's tracker describe ping behavior that the core ping migration and the client setting address:
