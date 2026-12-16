@@ -51,13 +51,24 @@ A second run on 2026-12-16 with the same Foundry VTT 14.371, D&D 5e 6.1.2 and GM
 - Both world settings exist and default to `true`.
 - The GM Players list menu contains **Go To Player**; the scene navigation menu and the scene directory menu contain **Pull Players to Scene**. A player client sees neither entry.
 - Setting both world settings to `false` removes the entries from the next menu opening without a reload, and restoring them brings the entries back.
-- **Pull Players to Scene** opens the chooser with the scene name, the connected other player, the checkbox and the submit button; submitting calls `scene.pullUsers([playerId])` and closes the window.
+- **Pull Players to Scene** opens the chooser from the scene navigation entry with the scene name, the connected other player, the checkbox and the submit button; submitting calls `scene.pullUsers([playerId])` and closes the window.
+- The same entry in the scene directory opens the chooser for the same scene, so both menu targets resolve the scene identifier.
+- The player checkbox starts unchecked without a character and pre-selected once the player has one.
 - **Go To Player** on the current scene pans to the token of the user's character (`canvas.animatePan` with the token centre and scale `1`).
 - **Go To Player** while the other client views a different scene switches the GM canvas to that scene; both clients were returned to the original scene afterwards.
 
 That run found one defect, fixed in the source: the entries were added to the menu only when the setting was enabled while the hook ran, so turning a setting off did not hide the entry until the Players list or scene navigation re-rendered. Both entries now read the setting in their `visible` callback.
 
 The chooser was exercised with one connected player. Pulling several players at once, the chooser with no other connected player, and the pan after a scene switch to a scene that contains the user's token were not separately recorded.
+
+### Upstream issues
+
+Two open issues of the former _Go to or pull player_ module describe the behavior the integrated tools must provide:
+
+- **Issue 1, "Add dialog for pull players"**: asks for a dialog with one checkbox per player that pulls the checked players to a scene. The chooser implements it, including the macro's pre-selection of players that have a character; the entry point is the scene context menu, which pulls to the chosen scene, instead of the macro's fixed `canvas.scene`.
+- **Issue 2, "[BUG] Menu from scene right click doesn't work on v12"**: reports that the scene context menu entry did nothing and logged an error on Foundry 12. The 0.1.3 source calls the removed `mergeObject` global in its application options, reads the removed `scene.data.thumb`, and reads the directory entry as `documentId` while the element exposes `data-entry-id`. This module has none of those paths, and the run above opened the chooser from both scene menus without console errors. The original report ran on Foundry 12.330 with Pathfinder 2e; the verification here used Foundry 14.371 with D&D 5e.
+
+The unit tests in `tests/runtime.test.js` cover the chooser context and submit: active players other than the caller, the character pre-selection, `scene.thumb` for a present and a missing scene, and `scene.pullUsers` receiving only the checked identifiers.
 
 Before setting `compatibility.verified` for a release of this layout, complete the remaining [runtime smoke tests](runtime.md#runtime-smoke-test) on the target build and record the exact build, the system and version, and the client roles used.
 

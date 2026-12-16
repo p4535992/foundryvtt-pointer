@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Exercise the module lifecycle, settings and public API.
  * @module
  */
@@ -58,6 +58,17 @@ globalThis.foundry = {
     mergeObject: (target, ...sources) => Object.assign(target, ...sources),
     deepClone: (value) => structuredClone(value),
     duplicate: (value) => structuredClone(value),
+    expandObject: (object) => {
+      const expanded = {};
+      for (const [key, value] of Object.entries(object ?? {})) {
+        const path = key.split(".");
+        const leaf = path.pop();
+        let target = expanded;
+        for (const part of path) target = target[part] ??= {};
+        target[leaf] = value;
+      }
+      return expanded;
+    },
   },
 };
 globalThis.game = {
@@ -143,4 +154,75 @@ test("ready loads templates, exposes the socket service and resolves readiness",
     socketActive: true,
     socketProvider: "foundry",
   });
+});
+
+test("the pull players chooser lists active players and pre-selects those with a character", async () => {
+  const { PullPlayersApplication } = await import("../src/scripts/applications/pull-players.js");
+  const previous = { users: globalThis.game.users, scenes: globalThis.game.scenes };
+  globalThis.game.scenes = new Map([["scene-1", { id: "scene-1", name: "Scene One", thumb: "scene.webp" }]]);
+  globalThis.game.users = [
+    {
+      id: "alice",
+      name: "Alice",
+      active: true,
+      isSelf: false,
+      character: { id: "actor-1" },
+      color: { css: "#ff0000" },
+    },
+    { id: "bob", name: "Bob", active: true, isSelf: false, character: null, color: { css: "#00ff00" } },
+    {
+      id: "gm",
+      name: "Game Master",
+      active: true,
+      isSelf: true,
+      character: { id: "actor-2" },
+      color: { css: "#0000ff" },
+    },
+    {
+      id: "offline",
+      name: "Offline",
+      active: false,
+      isSelf: false,
+      character: { id: "actor-3" },
+      color: { css: "#ffffff" },
+    },
+  ];
+  try {
+    const context = await new PullPlayersApplication("scene-1")._prepareContext({});
+    assert.deepEqual(context.scene, { id: "scene-1", name: "Scene One", thumb: "scene.webp" });
+    assert.deepEqual(context.users, [
+      { id: "alice", name: "Alice", color: "#ff0000", checked: true },
+      { id: "bob", name: "Bob", color: "#00ff00", checked: false },
+    ]);
+
+    const missing = await new PullPlayersApplication("missing-scene")._prepareContext({});
+    assert.deepEqual(missing.scene, { id: "missing-scene", name: "", thumb: "" });
+  } finally {
+    globalThis.game.users = previous.users;
+    globalThis.game.scenes = previous.scenes;
+  }
+});
+
+test("the pull players chooser pulls only the checked players to the chosen scene", async () => {
+  const { PullPlayersApplication } = await import("../src/scripts/applications/pull-players.js");
+  const previous = { scenes: globalThis.game.scenes };
+  const pulled = [];
+  globalThis.game.scenes = new Map([
+    ["scene-1", { id: "scene-1", name: "Scene One", thumb: "scene.webp", pullUsers: (ids) => pulled.push(ids) }],
+  ]);
+  try {
+    const formData = { object: { "users.alice": true, "users.bob": false } };
+    await PullPlayersApplication.onSubmit.call(new PullPlayersApplication("scene-1"), {}, {}, formData);
+    assert.deepEqual(pulled, [["alice"]]);
+
+    await PullPlayersApplication.onSubmit.call(
+      new PullPlayersApplication("missing-scene"),
+      {},
+      {},
+      { object: { "users.alice": true } },
+    );
+    assert.deepEqual(pulled, [["alice"]]);
+  } finally {
+    globalThis.game.scenes = previous.scenes;
+  }
 });

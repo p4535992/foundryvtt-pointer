@@ -69,7 +69,7 @@ export class PullPlayersApplication extends foundry.applications.api.HandlebarsA
     const scene = game.scenes.get(this.#sceneId);
     const users = game.users
       .filter((user) => user.active && !user.isSelf)
-      .map((user) => ({ id: user.id, name: user.name, color: user.color.css }));
+      .map((user) => ({ id: user.id, name: user.name, color: user.color.css, checked: Boolean(user.character) }));
     return {
       ...context,
       scene: { id: scene?.id ?? this.#sceneId, name: scene?.name ?? "", thumb: scene?.thumb ?? "" },

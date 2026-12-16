@@ -11,7 +11,7 @@
         {{#each users}}
         <li class="pull-players__user">
             <label>
-                <input type="checkbox" name="users.{{ id }}" />
+                <input type="checkbox" name="users.{{ id }}" {{checked this.checked}} />
                 <span class="pull-players__name" style="--user-color: {{ color }}">{{ name }}</span>
             </label>
         </li>

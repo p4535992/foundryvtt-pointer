@@ -85,10 +85,10 @@ The module's category in Configure Settings also contains the client **Enable de
 
 The two game master tools come from the former _Go to or pull player_ module and are enabled by default. Both are world settings, so a GM decides for the whole table; the entries appear only for users with the Game Master role.
 
-| Setting                   | Context menu entry        | Where it appears                                          | What it does                                                                                      |
-| ------------------------- | ------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| **Go to player**          | **Go To Player**          | Players list, right-click a user                          | Moves your view to the scene that user is viewing and pans the canvas to their character's token. |
-| **Pull players to scene** | **Pull Players to Scene** | Scene navigation and scene directory, right-click a scene | Opens a chooser with the connected players and pulls the selected ones to that scene.             |
+| Setting                   | Context menu entry        | Where it appears                                          | What it does                                                                                                                 |
+| ------------------------- | ------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Go to player**          | **Go To Player**          | Players list, right-click a user                          | Moves your view to the scene that user is viewing and pans the canvas to their character's token.                            |
+| **Pull players to scene** | **Pull Players to Scene** | Scene navigation and scene directory, right-click a scene | Opens a chooser with the connected players, pre-selecting those with a character, and pulls the selected ones to that scene. |
 
 Turning a setting off removes its entry from the context menu without a reload. Foundry 14 already offers **Pull To Scene** for a single player on the Players list and **Pull Everyone** for a scene; this module adds the multi-player chooser and the follow-the-player view.
 
