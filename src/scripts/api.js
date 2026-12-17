@@ -7,6 +7,7 @@
 
 import { getModuleVersion, MODULE_ID, MODULE_TITLE } from "./constants.js";
 import { setCursorHidden, toggleCursorHidden } from "./cursor-visibility.js";
+import { setFeatureDisabled, toggleFeatureDisabled } from "./feature-toggles.js";
 import { moduleSocket } from "./socket/module-socket.js";
 
 /**
@@ -168,6 +169,39 @@ export class ModuleApi {
    */
   toggleCursor(userId = game.user?.id) {
     return toggleCursorHidden(userId);
+  }
+
+  /**
+   * Disable a feature for a user. Every user disables their own features; the game master may
+   * disable the features of any user.
+   * @param {"pointer" | "ping" | "forcePing"} feature - Feature to disable.
+   * @param {string} [userId] - User whose feature to disable; the current user by default.
+   * @returns {Promise<boolean>} Whether the feature is disabled after the call.
+   */
+  disableFeature(feature, userId = game.user?.id) {
+    return setFeatureDisabled(userId, feature, true);
+  }
+
+  /**
+   * Enable a feature for a user again. Every user enables their own features; the game master may
+   * enable the features of any user.
+   * @param {"pointer" | "ping" | "forcePing"} feature - Feature to enable.
+   * @param {string} [userId] - User whose feature to enable; the current user by default.
+   * @returns {Promise<boolean>} Whether the feature is disabled after the call.
+   */
+  enableFeature(feature, userId = game.user?.id) {
+    return setFeatureDisabled(userId, feature, false);
+  }
+
+  /**
+   * Toggle a feature of a user. Every user toggles their own features; the game master may toggle
+   * the features of any user.
+   * @param {"pointer" | "ping" | "forcePing"} feature - Feature to toggle.
+   * @param {string} [userId] - User whose feature to toggle; the current user by default.
+   * @returns {Promise<boolean>} Whether the feature is disabled after the call.
+   */
+  toggleFeature(feature, userId = game.user?.id) {
+    return toggleFeatureDisabled(userId, feature);
   }
 
   /**

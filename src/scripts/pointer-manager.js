@@ -4,6 +4,7 @@
  */
 
 import { FLAGS, MODULE_ID } from "./constants.js";
+import { FEATURES, isFeatureEnabled } from "./feature-toggles.js";
 import { initializeControls, onClientSettingChanged } from "./keybindings.js";
 import { logger } from "./logger.js";
 import { PointerContainer } from "./pixi/container.js";
@@ -66,7 +67,7 @@ export class PointerManager {
     }
     canvas.controls.pointer = canvas.controls.addChild(new PointerContainer());
     // The pointer key may still be held across a scene or level switch.
-    if (this.active) canvas.controls.pointer.showPointer(game.user.id);
+    if (this.active && isFeatureEnabled(FEATURES.pointer)) canvas.controls.pointer.showPointer(game.user.id);
   }
 
   /**
@@ -132,6 +133,11 @@ export class PointerManager {
       // Foundry hides other users' cursors unless the sender may show its cursor.
       const sender = game.users?.get?.(data.senderId);
       if (sender?.hasPermission && !sender.hasPermission("SHOW_CURSOR")) return;
+      // A user whose pointer feature is disabled no longer draws a pointer on any client.
+      if (!isFeatureEnabled(FEATURES.pointer, sender)) {
+        container.hidePointer(data.senderId);
+        return;
+      }
       container.movePointer(data.senderId, data.position);
     }
   }
@@ -152,6 +158,7 @@ export class PointerManager {
    * @returns {void}
    */
   start() {
+    if (!isFeatureEnabled(FEATURES.pointer)) return;
     this.lastTime = 0;
     this.active = true;
     window.addEventListener("mousemove", this._onMouseMove);
@@ -188,6 +195,7 @@ export class PointerManager {
    * @returns {void}
    */
   _mouseMove(_ev) {
+    if (!isFeatureEnabled(FEATURES.pointer)) return;
     const container = canvas.controls.pointer;
     if (!container) return;
 
@@ -218,6 +226,8 @@ export class PointerManager {
    * @returns {Promise<boolean>}
    */
   async ping({ position, force = false, pull, scale = canvas.stage.scale.x } = {}) {
+    if (!isFeatureEnabled(FEATURES.ping)) return false;
+    if (force && !isFeatureEnabled(FEATURES.forcePing)) return false;
     const container = canvas.controls.pointer;
     const origin = position ?? container?.getMouseWorldCoord?.() ?? canvas.mousePosition;
     if (!origin || !canvas.ping) return false;
@@ -242,6 +252,17 @@ export function initializePointer() {
 }
 
 /**
+ * Stop the local pointer when the pointer feature of the local user is disabled.
+ * @param {object} user - User whose feature flag changed.
+ * @returns {void}
+ */
+function stopDisabledPointer(user) {
+  if (user.id !== game.user?.id || !pointerManager.active) return;
+  if (isFeatureEnabled(FEATURES.pointer, user)) return;
+  pointerManager.stop();
+}
+
+/**
  * Refresh the local controls and react to user setting changes once the world is ready.
  * @returns {void}
  */
@@ -255,6 +276,9 @@ export function activatePointer() {
     }
     if (udata.flags?.[MODULE_ID]?.[FLAGS.settings]?.controls && entity.id === game.user.id) {
       initializeControls(pointerManager);
+    }
+    if (udata.flags?.[MODULE_ID]?.[FLAGS.disabled] !== undefined) {
+      stopDisabledPointer(entity);
     }
   });
   Hooks.on("clientSettingChanged", onClientSettingChanged);

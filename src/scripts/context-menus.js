@@ -5,6 +5,14 @@
 
 import { translationKey } from "./constants.js";
 import { canToggleCursor, isCursorHidden, setCursorHidden } from "./cursor-visibility.js";
+import {
+  canToggleFeature,
+  FEATURE_LIST,
+  FEATURE_META,
+  isFeatureEnabled,
+  isFeatureSettingEnabled,
+  setFeatureDisabled,
+} from "./feature-toggles.js";
 import { goToPlayer } from "./go-to-player.js";
 import { logger, reportError } from "./logger.js";
 import { openPullPlayers } from "./pull-players.js";
@@ -21,6 +29,15 @@ function sceneIdFrom(target) {
 }
 
 /**
+ * Read the user of a Players list entry.
+ * @param {HTMLElement} target - Entry the context menu was opened for.
+ * @returns {object | undefined}
+ */
+function userFromTarget(target) {
+  return game.users?.get?.(target.dataset.userId);
+}
+
+/**
  * Whether the cursor visibility entries apply to a Players list entry.
  * Every user hides their own cursor; the game master may hide the cursor of any user.
  * @param {HTMLElement} target - Entry the context menu was opened for.
@@ -32,7 +49,18 @@ function canToggleCursorEntry(target) {
 }
 
 /**
- * Add the "Go To Player", "Where Is My Token" and cursor visibility entries to the Players list context menu.
+ * Whether the feature entries apply to a Players list entry.
+ * @param {HTMLElement} target - Entry the context menu was opened for.
+ * @param {string} feature - Feature of the entries.
+ * @returns {boolean}
+ */
+function canToggleFeatureEntry(target, feature) {
+  return isFeatureSettingEnabled(feature) && canToggleFeature(target.dataset.userId, feature);
+}
+
+/**
+ * Add the "Go To Player", "Where Is My Token", cursor visibility and feature entries to the Players
+ * list context menu.
  * @param {unknown} _application - Application that owns the context menu.
  * @param {object[]} options - Mutable context menu entries.
  * @returns {void}
@@ -72,6 +100,27 @@ function addPlayerOptions(_application, options) {
       setCursorHidden(target.dataset.userId, false).catch((error) => reportError("Toggle cursor", error));
     },
   });
+  for (const feature of FEATURE_LIST) {
+    const meta = FEATURE_META[feature];
+    options.push({
+      label: translationKey(`ContextMenu.Disable${meta.key}`),
+      icon: `fa-solid ${meta.icon}`,
+      visible: (target) => canToggleFeatureEntry(target, feature) && isFeatureEnabled(feature, userFromTarget(target)),
+      onClick: (_event, target) => {
+        setFeatureDisabled(target.dataset.userId, feature, true).catch((error) => reportError("Toggle feature", error));
+      },
+    });
+    options.push({
+      label: translationKey(`ContextMenu.Enable${meta.key}`),
+      icon: `fa-solid ${meta.icon}`,
+      visible: (target) => canToggleFeatureEntry(target, feature) && !isFeatureEnabled(feature, userFromTarget(target)),
+      onClick: (_event, target) => {
+        setFeatureDisabled(target.dataset.userId, feature, false).catch((error) =>
+          reportError("Toggle feature", error),
+        );
+      },
+    });
+  }
 }
 
 /**

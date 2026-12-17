@@ -11,6 +11,7 @@ import {
   isCursorHidden,
   isCursorPinging,
 } from "./cursor-visibility.js";
+import { FEATURES, isFeatureEnabled } from "./feature-toggles.js";
 import { getLibWrapper } from "./lib/libwrapper-shim.js";
 import { logger } from "./logger.js";
 import { prefersReducedMotion } from "./motion.js";
@@ -27,9 +28,9 @@ function isRulerClear(ruler) {
 }
 
 /**
- * Draw a ping of this module without moving the camera when the client disabled the pull, and pan
- * instantly when the browser requests reduced motion. A ping of another scene is left to Foundry,
- * which drops it.
+ * Draw a ping of this module without moving the camera when the client disabled the pull or the
+ * sender disabled the force ping feature, and pan instantly when the browser requests reduced
+ * motion. A ping of another scene is left to Foundry, which drops it.
  * @param {(...args: unknown[]) => unknown} wrapped
  * @param {object} user
  * @param {{x: number, y: number}} position
@@ -40,7 +41,7 @@ function drawPing(wrapped, user, position, data = {}) {
   if (!data?.pointer) return wrapped.call(this, user, position, data);
   // Foundry draws a ping only when the canvas is ready and views the pinged scene.
   if (!canvas.ready || canvas.scene?.id !== data.scene) return wrapped.call(this, user, position, data);
-  const pull = Boolean(data.pull) && isPingPullEnabled();
+  const pull = Boolean(data.pull) && isPingPullEnabled() && isFeatureEnabled(FEATURES.forcePing, user);
   if (pull && prefersReducedMotion()) {
     canvas.pan({ x: position.x, y: position.y, scale: data.zoom ?? canvas.stage.scale.x });
     return wrapped.call(this, user, position, { ...data, pull: false });
@@ -54,8 +55,9 @@ const definitions = [
   {
     target: "foundry.canvas.layers.ControlsLayer.prototype.handlePing",
     /**
-     * Draw a ping with the module pull rules and show the cursor of a hidden sender at the ping,
-     * hiding it again once the ping is drawn. The cursor of the local user is never shown.
+     * Drop a module ping of a sender whose ping feature is disabled, draw a ping with the module
+     * pull rules and show the cursor of a hidden sender at the ping, hiding it again once the ping
+     * is drawn. The cursor of the local user is never shown.
      * @param {(...args: unknown[]) => unknown} wrapped
      * @param {object} user
      * @param {{x: number, y: number}} position
@@ -63,6 +65,8 @@ const definitions = [
      * @returns {unknown}
      */
     wrapper(wrapped, user, position, data = {}) {
+      // A module ping of a user whose ping feature is disabled is dropped on every client.
+      if (data?.pointer && !isFeatureEnabled(FEATURES.ping, user)) return Promise.resolve(false);
       const hidden = isCursorHidden(user);
       // Foundry draws a ping only when the canvas is ready and views the pinged scene.
       const showCursor = hidden && user.id !== game.user?.id && canvas.ready && canvas.scene?.id === data.scene;

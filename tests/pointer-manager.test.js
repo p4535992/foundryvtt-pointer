@@ -21,7 +21,8 @@ globalThis.game = {
     volatile: { emit: (...args) => volatileEmitted.push(args) },
   },
   user: { id: "user-1", hasPermission: () => true },
-  users: [],
+  users: new Map([["user-2", { id: "user-2", getFlag: () => undefined }]]),
+  settings: { get: () => true },
 };
 globalThis.Hooks = { on: (name, handler) => hooks.set(name, handler) };
 globalThis.canvas = {

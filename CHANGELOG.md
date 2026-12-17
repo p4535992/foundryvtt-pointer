@@ -7,6 +7,7 @@ Notable changes to this module are recorded here. Entries are curated by maintai
 ### Added
 
 - Every user can hide their own cursor and ruler from the other clients: the world setting **Hide cursor** (enabled by default) enables the toggle button on the Players list entries, the **Hide Cursor** and **Show Cursor** Players list context menu entries, the **Hide or show your cursor** keybinding (`Alt + C` by default) and the `hideCursor`, `showCursor` and `toggleCursor` API methods. The game master can hide the cursor of any user, and a ping still shows the cursor while it is drawn.
+- Every user can disable the pointer, ping and force ping features for themselves, and the game master for any user: the world settings **Enable pointer**, **Enable ping** and **Enable force ping** (enabled by default) enable the feature toggle buttons on the Players list entries, the **Disable**/**Enable Pointer**, **Disable**/**Enable Ping** and **Disable**/**Enable Force Ping** Players list context menu entries, the **Disable or enable your pointer**, **Disable or enable your ping** and **Disable or enable your force ping** keybindings and the `disableFeature`, `enableFeature` and `toggleFeature` API methods. A disabled pointer is hidden on every client, a disabled ping is dropped, and a disabled force ping draws its ping without moving any camera.
 - A player dragged from the Players list onto a scene in the scene navigation or the scene directory: the game master pulls that player to the scene, and a player switches their own view to it.
 
 ## [14.1.0] - 2026-12-16

@@ -16,6 +16,7 @@ export const MODULE_PATH = `modules/${MODULE_ID}`;
 export const FLAGS = Object.freeze({
   settings: "settings",
   hidden: "hidden",
+  disabled: "disabled",
 });
 
 /**

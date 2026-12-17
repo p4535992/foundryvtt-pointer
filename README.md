@@ -9,7 +9,7 @@
 
 ## Summary
 
-Give every player a customizable pointer and ping. Hold a key to show a cursor that follows the mouse over the canvas, or press a button to place a ping that fades after a while. As the GM you can also move every player's view to your ping, jump to the scene a player is viewing and pull selected players to a scene. Every user can hide their own cursor and ruler from the other clients, and a player can be dragged from the Players list onto a scene to pull or switch them there.
+Give every player a customizable pointer and ping. Hold a key to show a cursor that follows the mouse over the canvas, or press a button to place a ping that fades after a while. As the GM you can also move every player's view to your ping, jump to the scene a player is viewing and pull selected players to a scene. Every user can hide their own cursor and ruler from the other clients, disable the pointer, ping or force ping for themselves, and a player can be dragged from the Players list onto a scene to pull or switch them there.
 
 Hotkeys, pings, pointers and animations are configured per user, and the GM can copy their own setup to everyone in the world.
 
@@ -28,8 +28,9 @@ Hotkeys, pings, pointers and animations are configured per user, and the GM can 
 - Pull the selected players to a scene from the scene context menus, as GM.
 - Find your own tokens from your own Players list entry, which opens the scene that holds one of them.
 - Hide your own cursor and ruler from the other clients, from the Players list, the context menu, your keybinding or the API; a ping still shows your cursor while it is drawn, and the GM can hide the cursor of any user.
+- Disable the pointer, ping or force ping for yourself from the Players list, the context menu, a keybinding or the API; the GM can disable any of them for any user, and each feature has its own world switch in the module settings.
 - Drag a player from the Players list onto a scene in the scene navigation or the scene directory: the GM pulls that player to the scene, and a player switches their own view.
-- Switch the three context menu tools on or off independently from the module settings.
+- Switch the three context menu tools and the pointer, ping and force ping features on or off independently from the module settings.
 - Enable diagnostic logging for your own client from the module settings.
 
 ## Compatibility
@@ -46,7 +47,7 @@ Foundry Virtual Tabletop 14 (verified on build 14.371). The module has no requir
 | Ping without moving the camera | `N` (hold)      | Game master only. While held, a force ping is drawn without moving any player's view, for that ping only.                             |
 | Hide or show your cursor       | `Alt + C`       | Every user hides their own cursor and ruler; the GM can hide the cursor of any user. A ping still shows the cursor while it is drawn. |
 
-Every user can change these controls and choose a different pointer and ping design in the design studio. Keyboard controls also appear in Foundry's **Configure Controls** screen under **PnP - Pointer and Pings!**: the pointer action is bound to `X` there, while the ping and force-ping actions start unbound because their default controls are mouse buttons. A key assigned in Configure Controls replaces the stored control of that action; mouse buttons are chosen in the design studio. The GM-only **Ping without moving the camera** action is bound to `N`: while it is held, a force ping is drawn without moving any player's view, for that ping only. **Hide or show your cursor** is bound to `Alt + C` and toggles the cursor and ruler of the user who presses it. The pointer requires the **Show Cursor** permission and pings require **Ping Canvas**, as they do in Foundry core. Pointer and pings stay on the scene and level they were placed on: Foundry drops a ping when its sender views another scene or another level, and the module hides a pointer as soon as its sender leaves the scene or level. The module ships English, Spanish, German, Japanese and Italian translations.
+Every user can change these controls and choose a different pointer and ping design in the design studio. Keyboard controls also appear in Foundry's **Configure Controls** screen under **PnP - Pointer and Pings!**: the pointer action is bound to `X` there, while the ping and force-ping actions start unbound because their default controls are mouse buttons. A key assigned in Configure Controls replaces the stored control of that action; mouse buttons are chosen in the design studio. The GM-only **Ping without moving the camera** action is bound to `N`: while it is held, a force ping is drawn without moving any player's view, for that ping only. **Hide or show your cursor** is bound to `Alt + C` and toggles the cursor and ruler of the user who presses it. The **Disable or enable your pointer**, **Disable or enable your ping** and **Disable or enable your force ping** actions start unbound and toggle the matching feature of the user who presses them. The pointer requires the **Show Cursor** permission and pings require **Ping Canvas**, as they do in Foundry core. Pointer and pings stay on the scene and level they were placed on: Foundry drops a ping when its sender views another scene or another level, and the module hides a pointer as soon as its sender leaves the scene or level. The module ships English, Spanish, German, Japanese and Italian translations.
 
 ## Installation
 
@@ -97,7 +98,7 @@ Open **Configure Settings → PnP - Pointer and Pings! → Settings and Design S
 - **General** edits your pointer, ping and force-ping controls. The GM also finds the button that copies their own controls and selected designs to every user; players can still change them afterwards.
 - **Chooser** selects the pointer and the ping design, creates and deletes designs, and hosts the preview.
 
-The module's category in Configure Settings also contains the client switches **Enable debug logging** and **Move camera on force ping**, the world switches **Go to player**, **Pull players to scene**, **Where is my token** and **Hide cursor**, and the **Restore defaults** menu. **Move camera on force ping** is enabled by default; disabled, a force ping only shows the ping on that client without moving its camera. **Hide cursor** is a world switch, enabled by default: turned off, the module stops stripping cursors and rulers from the next activity messages and removes the toggle from the Players list and the context menu.
+The module's category in Configure Settings also contains the client switches **Enable debug logging** and **Move camera on force ping**, the world switches **Go to player**, **Pull players to scene**, **Where is my token**, **Hide cursor**, **Enable pointer**, **Enable ping** and **Enable force ping**, and the **Restore defaults** menu. **Move camera on force ping** is enabled by default; disabled, a force ping only shows the ping on that client without moving its camera. **Hide cursor** is a world switch, enabled by default: turned off, the module stops stripping cursors and rulers from the next activity messages and removes the toggle from the Players list and the context menu. **Enable pointer**, **Enable ping** and **Enable force ping** are world switches, enabled by default: turned off, the matching feature is unavailable to every user and its toggles disappear from the Players list and the context menu.
 
 ### Context menu tools
 
@@ -123,6 +124,17 @@ Every user can hide their own cursor and ruler from the other clients, so the ca
 - **API**: `api.hideCursor(userId?)`, `api.showCursor(userId?)` and `api.toggleCursor(userId?)`, described in the [API guide](wiki/api/api.md#cursor-visibility).
 
 While a hidden user places a ping, its cursor is shown at the ping position and hidden again once the ping is drawn, so a ping still shows where it came from. The module strips the cursor and the ruler from the activity broadcast of a hidden user, keeps a ruler clear so a ruler drawn before hiding is removed, and clears the cursor and ruler already drawn on the other clients. The world switch **Hide cursor** (enabled by default) turns the whole feature on or off; the GM decides for the table.
+
+### Feature toggles
+
+Every user can disable the pointer, the ping and the force ping for themselves, and the GM can disable any of them for any user. The disabled features are stored as the `pointer.disabled` flag on the user document, so every client applies the same state:
+
+- **Players list**: one toggle button per feature on the entries the current user may change, with a feature icon and an accessible label. Every user sees the pointer and ping toggles on their own entry; the GM sees them on every entry and also sees the force-ping toggle on game master entries.
+- **Context menu**: **Disable Pointer**/**Enable Pointer**, **Disable Ping**/**Enable Ping** and **Disable Force Ping**/**Enable Force Ping** on the Players list entries, following the same rule.
+- **Keybindings**: **Disable or enable your pointer**, **Disable or enable your ping** and **Disable or enable your force ping** (unbound by default) toggle the feature of the user who presses them.
+- **API**: `api.disableFeature(feature, userId?)`, `api.enableFeature(feature, userId?)` and `api.toggleFeature(feature, userId?)`, described in the [API guide](wiki/api/api.md#feature-toggles).
+
+A disabled pointer feature stops the user's pointer control, hides their pointer on every client and stops the pointer while it is active. A disabled ping feature blocks the user's pings and drops the module pings that user placed on every client. A disabled force ping feature blocks the force-ping control and draws the user's force pings without moving any camera. The world switches **Enable pointer**, **Enable ping** and **Enable force ping** (enabled by default) turn each feature on or off for the whole table.
 
 ### Scene drag and drop
 

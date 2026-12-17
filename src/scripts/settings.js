@@ -5,6 +5,7 @@
 
 import { PointerSettingsMenu } from "./applications/pointer-settings.js";
 import { MODULE_ID, translationKey } from "./constants.js";
+import { FEATURES, refreshFeatureToggles } from "./feature-toggles.js";
 import { configureLogging, logger } from "./logger.js";
 import { DEFAULT_COLLECTION } from "./pointer-defaults.js";
 import { registerResetMenu } from "./settings-reset.js";
@@ -18,6 +19,9 @@ export const SETTING_KEYS = Object.freeze({
   pullPlayers: "pullPlayers",
   whereIsMyToken: "whereIsMyToken",
   hideCursor: "hideCursor",
+  pointer: FEATURES.pointer,
+  ping: FEATURES.ping,
+  forcePing: FEATURES.forcePing,
 });
 
 /**
@@ -148,6 +152,36 @@ export function registerSettings() {
         .then(({ refreshCursorVisibility }) => refreshCursorVisibility())
         .catch((error) => logger.warn("Pointer could not refresh the hidden cursors", error));
     },
+  });
+
+  game.settings.register(MODULE_ID, SETTING_KEYS.pointer, {
+    name: translationKey("Settings.Pointer.Name"),
+    hint: translationKey("Settings.Pointer.Hint"),
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+    onChange: refreshFeatureToggles,
+  });
+
+  game.settings.register(MODULE_ID, SETTING_KEYS.ping, {
+    name: translationKey("Settings.Ping.Name"),
+    hint: translationKey("Settings.Ping.Hint"),
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+    onChange: refreshFeatureToggles,
+  });
+
+  game.settings.register(MODULE_ID, SETTING_KEYS.forcePing, {
+    name: translationKey("Settings.ForcePing.Name"),
+    hint: translationKey("Settings.ForcePing.Hint"),
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+    onChange: refreshFeatureToggles,
   });
 
   registerResetMenu();

@@ -377,8 +377,9 @@
     }
 }
 
-// Players list cursor toggle and scene drag and drop target, outside the module root.
-.pointer-cursor-toggle {
+// Players list toggles and scene drag and drop target, outside the module root.
+.pointer-cursor-toggle,
+.pointer-feature-toggle {
     flex: 0 0 auto;
     width: 1.5rem;
     height: 1.5rem;

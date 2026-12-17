@@ -6,6 +6,7 @@
 import { moduleApi } from "../api.js";
 import { registerContextMenus } from "../context-menus.js";
 import { registerCursorVisibility } from "../cursor-visibility.js";
+import { registerFeatureToggles } from "../feature-toggles.js";
 import { HandlebarsHelpers } from "../handlebars-helpers.js";
 import { registerKeybindings } from "../keybindings.js";
 import { registerModuleApi } from "../module-registry.js";
@@ -17,7 +18,7 @@ import { registerSocketHandlers } from "../socket/handlers.js";
 
 /**
  * Register the API, client settings, Handlebars helpers, query handlers, keybindings, cursor visibility,
- * pointer hooks, context menus and scene drag and drop.
+ * feature toggles, pointer hooks, context menus and scene drag and drop.
  * @returns {void}
  */
 export function onInit() {
@@ -27,6 +28,7 @@ export function onInit() {
   registerSocketHandlers();
   registerKeybindings();
   registerCursorVisibility();
+  registerFeatureToggles();
   registerPingStyle();
   initializePointer();
   registerContextMenus();

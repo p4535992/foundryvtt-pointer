@@ -21,10 +21,16 @@ export async function checkConsumer(api) {
   const shown = await ready.showCursor("user-id");
   /** @type {boolean} */
   const toggled = await ready.toggleCursor();
+  /** @type {boolean} */
+  const disabled = await ready.disableFeature("ping");
+  /** @type {boolean} */
+  const enabled = await ready.enableFeature("pointer", "user-id");
+  /** @type {boolean} */
+  const toggledFeature = await ready.toggleFeature("forcePing");
   await ready.socket.compat.executeForUsers("getStatus", ["user-id"]);
   // @ts-expect-error Native recipients have string IDs.
   await ready.socket.executeAsUser("getStatus", 17);
   // @ts-expect-error Native payloads must be JSON objects or arrays.
   await ready.socket.executeAsGM("getStatus", true);
-  return { active, version, hidden, shown, toggled };
+  return { active, version, hidden, shown, toggled, disabled, enabled, toggledFeature };
 }

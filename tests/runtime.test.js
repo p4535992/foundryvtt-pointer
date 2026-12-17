@@ -475,9 +475,12 @@ test("init registers settings, the design studio, the API and the query handlers
   assert.deepEqual(registered.map((entry) => entry.key).sort(), [
     "collection",
     "debug",
+    "forcePing",
     "goToPlayer",
     "hideCursor",
+    "ping",
     "pingPull",
+    "pointer",
     "pullPlayers",
     "whereIsMyToken",
   ]);
@@ -502,12 +505,24 @@ test("init registers settings, the design studio, the API and the query handlers
     "pointer.noPull",
     "pointer.ping",
     "pointer.pointer",
+    "pointer.toggleForcePing",
+    "pointer.togglePing",
+    "pointer.togglePointer",
   ]);
   assert.equal(keybindingActions.get("pointer.pointer").editable[0].key, "KeyX");
   assert.equal(keybindingActions.get("pointer.forcePing").restricted, true);
   assert.equal(keybindingActions.get("pointer.noPull").restricted, true);
   assert.equal(keybindingActions.get("pointer.noPull").editable[0].key, "KeyN");
   assert.equal(keybindingActions.get("pointer.hideCursor").editable[0].key, "KeyC");
+  assert.equal(keybindingActions.get("pointer.toggleForcePing").restricted, true);
+  assert.deepEqual(keybindingActions.get("pointer.togglePointer").editable, []);
+  for (const key of ["pointer", "ping", "forcePing"]) {
+    const setting = registered.find((entry) => entry.key === key);
+    assert.equal(setting.options.scope, "world");
+    assert.equal(setting.options.config, true);
+    assert.equal(setting.options.default, true);
+    assert.equal(typeof setting.options.onChange, "function");
+  }
   assert.equal(typeof globalThis.CONFIG.Canvas.pings.styles.pointer?.class, "function");
   assert.equal(moduleApi.ready, false);
   assert.equal(moduleRecord.socket, true);
@@ -1026,6 +1041,12 @@ test("the Players list menu exposes the where-is-my-token entry only for the cur
       "pointer.ContextMenu.WhereIsMyToken",
       "pointer.ContextMenu.HideCursor",
       "pointer.ContextMenu.ShowCursor",
+      "pointer.ContextMenu.DisablePointer",
+      "pointer.ContextMenu.EnablePointer",
+      "pointer.ContextMenu.DisablePing",
+      "pointer.ContextMenu.EnablePing",
+      "pointer.ContextMenu.DisableForcePing",
+      "pointer.ContextMenu.EnableForcePing",
     ],
   );
   const entry = options[1];
@@ -1394,5 +1415,292 @@ test("the Players list entries the current user may move are draggable", async (
     assert.equal(ownRow.classes.has("pointer-dragging"), false);
   } finally {
     users.delete("offline-user");
+  }
+});
+
+test("a user can disable a feature for themselves and the game master for any user", async () => {
+  const { canToggleFeature, isFeatureDisabled, isFeatureEnabled, setFeatureDisabled, toggleFeatureDisabled } =
+    await import("../src/scripts/feature-toggles.js");
+  users.set(remoteUser.id, remoteUser);
+  try {
+    assert.equal(isFeatureEnabled("pointer", remoteUser), true);
+    assert.equal(isFeatureEnabled("unknown", remoteUser), false);
+    assert.equal(await setFeatureDisabled(remoteUser.id, "pointer", true), true);
+    assert.deepEqual(readFlag(remoteUser.id, MODULE_ID, "disabled"), ["pointer"]);
+    assert.equal(isFeatureDisabled(remoteUser, "pointer"), true);
+    assert.equal(isFeatureEnabled("pointer", remoteUser), false);
+    assert.equal(isFeatureEnabled("ping", remoteUser), true);
+
+    assert.equal(await setFeatureDisabled(remoteUser.id, "ping", true), true);
+    assert.deepEqual(readFlag(remoteUser.id, MODULE_ID, "disabled"), ["pointer", "ping"]);
+    assert.equal(await setFeatureDisabled(remoteUser.id, "pointer", false), false);
+    assert.deepEqual(readFlag(remoteUser.id, MODULE_ID, "disabled"), ["ping"]);
+    assert.equal(await toggleFeatureDisabled(remoteUser.id, "ping"), false);
+    assert.deepEqual(readFlag(remoteUser.id, MODULE_ID, "disabled"), []);
+
+    // Force ping belongs to the game master, so a player entry does not expose it.
+    assert.equal(canToggleFeature(remoteUser.id, "forcePing"), false);
+    assert.equal(canToggleFeature(user.id, "forcePing"), true);
+
+    // A player changes only their own features.
+    const previousUser = globalThis.game.user;
+    globalThis.game.user = { ...remoteUser, isSelf: true };
+    try {
+      assert.equal(canToggleFeature(user.id, "pointer"), false);
+      assert.equal(canToggleFeature(remoteUser.id, "pointer"), true);
+      assert.equal(await setFeatureDisabled(user.id, "pointer", true), false);
+    } finally {
+      globalThis.game.user = previousUser;
+    }
+
+    // The world setting of a feature gates its per-user toggle.
+    settingValues.set(`${MODULE_ID}.pointer`, false);
+    assert.equal(isFeatureEnabled("pointer", remoteUser), false);
+    assert.equal(await setFeatureDisabled(remoteUser.id, "pointer", true), false);
+    assert.deepEqual(readFlag(remoteUser.id, MODULE_ID, "disabled"), []);
+  } finally {
+    settingValues.set(`${MODULE_ID}.pointer`, true);
+    users.delete(remoteUser.id);
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.disabled`);
+  }
+});
+
+test("the Players list feature toggles disable a feature of their user", async () => {
+  const { decorateFeatureToggles } = await import("../src/scripts/feature-toggles.js");
+  const list = new FakeElement();
+  const ownRow = new FakeElement({ userId: user.id }, [".player[data-user-id]"]);
+  const remoteRow = new FakeElement({ userId: remoteUser.id }, [".player[data-user-id]"]);
+  list.append(ownRow);
+  list.append(remoteRow);
+  users.set(remoteUser.id, remoteUser);
+  try {
+    decorateFeatureToggles(list);
+    assert.deepEqual(
+      ownRow.querySelectorAll(".pointer-feature-toggle").map((button) => button.dataset.feature),
+      ["pointer", "ping", "forcePing"],
+    );
+    // Force ping belongs to the game master, so a player entry shows only pointer and ping.
+    assert.deepEqual(
+      remoteRow.querySelectorAll(".pointer-feature-toggle").map((button) => button.dataset.feature),
+      ["pointer", "ping"],
+    );
+    const pointerButton = remoteRow
+      .querySelectorAll(".pointer-feature-toggle")
+      .find((button) => button.dataset.feature === "pointer");
+    assert.equal(pointerButton.getAttribute("aria-pressed"), "false");
+    assert.equal(pointerButton.dataset.tooltip, "pointer.Players.DisablePointer");
+
+    pointerButton.dispatch("click", { currentTarget: pointerButton, preventDefault() {}, stopPropagation() {} });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(readFlag(remoteUser.id, MODULE_ID, "disabled"), ["pointer"]);
+
+    decorateFeatureToggles(list);
+    assert.equal(pointerButton.getAttribute("aria-pressed"), "true");
+    assert.equal(pointerButton.dataset.tooltip, "pointer.Players.EnablePointer");
+
+    // Switching the world setting off removes the toggle of that feature.
+    settingValues.set(`${MODULE_ID}.pointer`, false);
+    decorateFeatureToggles(list);
+    assert.equal(
+      remoteRow.querySelectorAll(".pointer-feature-toggle").some((button) => button.dataset.feature === "pointer"),
+      false,
+    );
+  } finally {
+    settingValues.set(`${MODULE_ID}.pointer`, true);
+    users.delete(remoteUser.id);
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.disabled`);
+  }
+});
+
+test("the feature keybindings toggle the user flag", async () => {
+  const togglePointer = keybindingActions.get("pointer.togglePointer");
+  const togglePing = keybindingActions.get("pointer.togglePing");
+  const toggleForcePing = keybindingActions.get("pointer.toggleForcePing");
+  try {
+    assert.equal(togglePointer.onDown(), true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(readFlag(user.id, MODULE_ID, "disabled"), ["pointer"]);
+
+    assert.equal(togglePointer.onDown(), true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(readFlag(user.id, MODULE_ID, "disabled"), []);
+
+    assert.equal(togglePing.onDown(), true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(readFlag(user.id, MODULE_ID, "disabled"), ["ping"]);
+
+    // A feature whose world setting is off is not toggled.
+    settingValues.set(`${MODULE_ID}.forcePing`, false);
+    assert.equal(toggleForcePing.onDown(), false);
+    assert.deepEqual(readFlag(user.id, MODULE_ID, "disabled"), ["ping"]);
+  } finally {
+    settingValues.set(`${MODULE_ID}.forcePing`, true);
+    userFlags.delete(`${user.id}.${MODULE_ID}.disabled`);
+  }
+});
+
+test("a disabled pointer feature stops the local pointer and hides remote pointers", async () => {
+  const shown = [];
+  const hidden = [];
+  const moved = [];
+  globalThis.canvas.controls.pointer = {
+    showPointer: (userId) => shown.push(userId),
+    hidePointer: (userId) => hidden.push(userId),
+    movePointer: (userId, position) => moved.push([userId, position]),
+    getMouseWorldCoord: () => ({ x: 1, y: 2 }),
+    updatePointerPosition() {},
+    ping() {},
+  };
+  users.set(remoteUser.id, remoteUser);
+  socketEmits.length = 0;
+  volatileEmits.length = 0;
+  pointerManager.lastTime = 0;
+  try {
+    // The local user cannot start the pointer while the feature is disabled.
+    userFlags.set(`${user.id}.${MODULE_ID}.disabled`, ["pointer"]);
+    pointerManager.start();
+    assert.equal(pointerManager.active, false);
+    assert.deepEqual(shown, []);
+    pointerManager._mouseMove({});
+    assert.deepEqual(volatileEmits, []);
+
+    // A remote pointer of a user whose pointer feature is disabled is hidden.
+    userFlags.set(`${remoteUser.id}.${MODULE_ID}.disabled`, ["pointer"]);
+    pointerManager._socketHandler({
+      senderId: remoteUser.id,
+      type: "pointer",
+      sceneId: "scene-1",
+      levelId: "level-1",
+      position: { x: 1, y: 2 },
+    });
+    assert.deepEqual(moved, []);
+    assert.deepEqual(hidden, [remoteUser.id]);
+
+    // Disabling the pointer of the local user stops the active pointer.
+    userFlags.delete(`${user.id}.${MODULE_ID}.disabled`);
+    pointerManager.start();
+    assert.equal(pointerManager.active, true);
+    userFlags.set(`${user.id}.${MODULE_ID}.disabled`, ["pointer"]);
+    emitHook("updateUser", user, { flags: { pointer: { disabled: ["pointer"] } } });
+    assert.equal(pointerManager.active, false);
+    assert.deepEqual(socketEmits.at(-1), {
+      channel: "module.pointer",
+      data: { senderId: user.id, stop: true },
+    });
+  } finally {
+    pointerManager.stop();
+    globalThis.canvas.controls.pointer = null;
+    users.delete(remoteUser.id);
+    userFlags.delete(`${user.id}.${MODULE_ID}.disabled`);
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.disabled`);
+  }
+});
+
+test("a disabled ping feature blocks local pings and drops incoming ones", async () => {
+  globalThis.canvas.controls.pointer = {
+    getMouseWorldCoord: () => ({ x: 7, y: 8 }),
+  };
+  users.set(remoteUser.id, remoteUser);
+  const layer = new globalThis.foundry.canvas.layers.ControlsLayer();
+  pingCalls.length = 0;
+  try {
+    userFlags.set(`${user.id}.${MODULE_ID}.disabled`, ["ping"]);
+    assert.equal(await pointerManager.ping(), false);
+    assert.equal(pingCalls.length, 0);
+
+    // A force ping also requires the force ping feature.
+    userFlags.set(`${user.id}.${MODULE_ID}.disabled`, ["forcePing"]);
+    assert.equal(await pointerManager.ping({ force: true }), false);
+
+    // An incoming module ping of a user whose ping feature is disabled is dropped.
+    userFlags.set(`${remoteUser.id}.${MODULE_ID}.disabled`, ["ping"]);
+    assert.equal(
+      await layer.handlePing(remoteUser, { x: 1, y: 2 }, { scene: "scene-1", pointer: { userId: remoteUser.id } }),
+      false,
+    );
+    assert.equal(pingCalls.length, 0);
+
+    // A force ping of a user whose force ping feature is disabled is drawn without the pull.
+    userFlags.set(`${remoteUser.id}.${MODULE_ID}.disabled`, ["forcePing"]);
+    await layer.handlePing(
+      remoteUser,
+      { x: 1, y: 2 },
+      { scene: "scene-1", pointer: { userId: remoteUser.id }, pull: true, zoom: 1.5 },
+    );
+    assert.equal(pingCalls.at(-1)[2].pull, false);
+  } finally {
+    globalThis.canvas.controls.pointer = null;
+    users.delete(remoteUser.id);
+    userFlags.delete(`${user.id}.${MODULE_ID}.disabled`);
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.disabled`);
+  }
+});
+
+test("the API disables and enables a feature of a user", async () => {
+  users.set(remoteUser.id, remoteUser);
+  try {
+    assert.equal(await moduleApi.disableFeature("ping"), true);
+    assert.deepEqual(readFlag(user.id, MODULE_ID, "disabled"), ["ping"]);
+    assert.equal(await moduleApi.enableFeature("ping"), false);
+    assert.deepEqual(readFlag(user.id, MODULE_ID, "disabled"), []);
+    assert.equal(await moduleApi.toggleFeature("pointer", remoteUser.id), true);
+    assert.deepEqual(readFlag(remoteUser.id, MODULE_ID, "disabled"), ["pointer"]);
+  } finally {
+    users.delete(remoteUser.id);
+    userFlags.delete(`${user.id}.${MODULE_ID}.disabled`);
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.disabled`);
+  }
+});
+
+test("the Players list menu toggles the features of the entry", async () => {
+  const options = [];
+  emitHook("getUserContextOptions", null, options);
+  users.set(remoteUser.id, remoteUser);
+  try {
+    const disablePointer = options.find((entry) => entry.label === "pointer.ContextMenu.DisablePointer");
+    const enablePointer = options.find((entry) => entry.label === "pointer.ContextMenu.EnablePointer");
+    const disableForcePing = options.find((entry) => entry.label === "pointer.ContextMenu.DisableForcePing");
+    assert.equal(disablePointer.visible({ dataset: { userId: user.id } }), true);
+    assert.equal(enablePointer.visible({ dataset: { userId: user.id } }), false);
+    // Force ping belongs to the game master, so a player entry exposes no force ping entry.
+    assert.equal(disableForcePing.visible({ dataset: { userId: remoteUser.id } }), false);
+    assert.equal(disablePointer.visible({ dataset: { userId: remoteUser.id } }), true);
+
+    disablePointer.onClick({}, { dataset: { userId: remoteUser.id } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(readFlag(remoteUser.id, MODULE_ID, "disabled"), ["pointer"]);
+    assert.equal(disablePointer.visible({ dataset: { userId: remoteUser.id } }), false);
+    assert.equal(enablePointer.visible({ dataset: { userId: remoteUser.id } }), true);
+
+    // Switching the world setting off hides both entries.
+    settingValues.set(`${MODULE_ID}.pointer`, false);
+    assert.equal(enablePointer.visible({ dataset: { userId: remoteUser.id } }), false);
+  } finally {
+    settingValues.set(`${MODULE_ID}.pointer`, true);
+    users.delete(remoteUser.id);
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.disabled`);
+  }
+});
+
+test("switching a feature setting off hides the pointer of the flagged users", async () => {
+  const { refreshFeatureToggles } = await import("../src/scripts/feature-toggles.js");
+  const previousControls = globalThis.canvas.controls;
+  const hidden = [];
+  globalThis.canvas.controls = { pointer: { hidePointer: (userId) => hidden.push(userId) } };
+  users.set(remoteUser.id, remoteUser);
+  userFlags.set(`${remoteUser.id}.${MODULE_ID}.disabled`, ["pointer"]);
+  try {
+    refreshFeatureToggles();
+    assert.deepEqual(hidden, [remoteUser.id]);
+
+    // The pointer of an enabled user stays untouched.
+    hidden.length = 0;
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.disabled`);
+    refreshFeatureToggles();
+    assert.deepEqual(hidden, []);
+  } finally {
+    globalThis.canvas.controls = previousControls;
+    users.delete(remoteUser.id);
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.disabled`);
   }
 });
