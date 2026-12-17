@@ -4,7 +4,8 @@
  */
 
 import { FLAGS, MODULE_ID, translationKey } from "./constants.js";
-import { logger } from "./logger.js";
+import { FEATURES, isFeatureEnabled, isFeatureSettingEnabled, toggleFeatureDisabled } from "./feature-toggles.js";
+import { logger, reportError } from "./logger.js";
 import { mergeSettings } from "./pointer-defaults.js";
 
 /** Keybinding actions owned by the module. */
@@ -13,6 +14,10 @@ export const CONTROL_ACTIONS = Object.freeze({
   ping: "ping",
   forcePing: "forcePing",
   noPull: "noPull",
+  hideCursor: "hideCursor",
+  togglePointer: "togglePointer",
+  togglePing: "togglePing",
+  toggleForcePing: "toggleForcePing",
 });
 
 /** Stored modifier names mapped to Foundry's keybinding modifiers. */
@@ -74,6 +79,25 @@ export function registerKeybindings() {
     editable: [{ key: "KeyN", modifiers: [] }],
     onDown: onKeyNoPullDown,
     onUp: onKeyNoPullUp,
+  });
+  game.keybindings.register(MODULE_ID, CONTROL_ACTIONS.togglePointer, {
+    name: translationKey("Keybindings.TogglePointer.Name"),
+    hint: translationKey("Keybindings.TogglePointer.Hint"),
+    editable: [],
+    onDown: onKeyTogglePointer,
+  });
+  game.keybindings.register(MODULE_ID, CONTROL_ACTIONS.togglePing, {
+    name: translationKey("Keybindings.TogglePing.Name"),
+    hint: translationKey("Keybindings.TogglePing.Hint"),
+    editable: [],
+    onDown: onKeyTogglePing,
+  });
+  game.keybindings.register(MODULE_ID, CONTROL_ACTIONS.toggleForcePing, {
+    name: translationKey("Keybindings.ToggleForcePing.Name"),
+    hint: translationKey("Keybindings.ToggleForcePing.Hint"),
+    restricted: true,
+    editable: [],
+    onDown: onKeyToggleForcePing,
   });
   // A key released while the window is unfocused never reaches Foundry's keyup handler.
   globalThis.window?.addEventListener?.("blur", resetNoPull);
@@ -292,7 +316,7 @@ export function onClientSettingChanged(key) {
  * @returns {boolean}
  */
 function canPing() {
-  if (!pointerManager) return false;
+  if (!pointerManager || !isFeatureEnabled(FEATURES.ping)) return false;
   return game.user.hasPermission ? game.user.hasPermission("PING_CANVAS") : true;
 }
 
@@ -309,7 +333,7 @@ function pingAllowed() {
  * @returns {void}
  */
 function startPointer() {
-  if (pointerActive || !pointerManager) return;
+  if (pointerActive || !pointerManager || !isFeatureEnabled(FEATURES.pointer)) return;
   pointerActive = true;
   pointerManager.start();
 }
@@ -331,6 +355,7 @@ function stopPointer() {
  */
 function placePing(options) {
   if (!canPing()) return;
+  if (options?.force && !isFeatureEnabled(FEATURES.forcePing)) return;
   pointerManager.ping(options);
 }
 
@@ -339,7 +364,7 @@ function placePing(options) {
  * @returns {boolean}
  */
 function onKeyPointerDown() {
-  if (pointerActive || !pointerManager) return false;
+  if (pointerActive || !pointerManager || !isFeatureEnabled(FEATURES.pointer)) return false;
   startPointer();
   return true;
 }
@@ -369,7 +394,7 @@ function onKeyPing() {
  * @returns {boolean}
  */
 function onKeyForcePing() {
-  if (!pingAllowed() || !canPing()) return false;
+  if (!pingAllowed() || !canPing() || !isFeatureEnabled(FEATURES.forcePing)) return false;
   placePing({ force: true, pull: !suppressPull });
   return true;
 }
@@ -402,6 +427,41 @@ function resetNoPull() {
 }
 
 /**
+ * Toggle a feature of the local user from its keybinding.
+ * @param {string} feature - Feature to toggle.
+ * @returns {boolean} Whether the keybinding was handled.
+ */
+function toggleFeatureFromKey(feature) {
+  if (!isFeatureSettingEnabled(feature)) return false;
+  toggleFeatureDisabled(game.user?.id, feature).catch((error) => reportError("Toggle feature", error));
+  return true;
+}
+
+/**
+ * Toggle the pointer feature of the local user from its keybinding.
+ * @returns {boolean}
+ */
+function onKeyTogglePointer() {
+  return toggleFeatureFromKey(FEATURES.pointer);
+}
+
+/**
+ * Toggle the ping feature of the local user from its keybinding.
+ * @returns {boolean}
+ */
+function onKeyTogglePing() {
+  return toggleFeatureFromKey(FEATURES.ping);
+}
+
+/**
+ * Toggle the force ping feature of the local user from its keybinding.
+ * @returns {boolean}
+ */
+function onKeyToggleForcePing() {
+  return toggleFeatureFromKey(FEATURES.forcePing);
+}
+
+/**
  * Check whether a mouse event matches a stored mouse control.
  * @param {MouseEvent} event
  * @param {object} control
@@ -426,7 +486,7 @@ function matchesMouse(event, control) {
  * @returns {void}
  */
 function onMousePointerDown(event) {
-  if (pointerActive) return;
+  if (pointerActive || !isFeatureEnabled(FEATURES.pointer)) return;
   if (!matchesMouse(event, controls?.pointer)) return;
   startPointer();
 }
@@ -448,7 +508,7 @@ function onMousePointerUp(event) {
  * @returns {void}
  */
 function onMousePing(event) {
-  if (!pingAllowed()) return;
+  if (!pingAllowed() || !isFeatureEnabled(FEATURES.ping)) return;
   if (!matchesMouse(event, controls?.ping)) return;
   placePing();
 }
@@ -459,7 +519,7 @@ function onMousePing(event) {
  * @returns {void}
  */
 function onMouseForcePing(event) {
-  if (!pingAllowed()) return;
+  if (!pingAllowed() || !isFeatureEnabled(FEATURES.forcePing)) return;
   if (!matchesMouse(event, controls?.force)) return;
   placePing({ force: true, pull: !suppressPull });
 }

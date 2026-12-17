@@ -55,6 +55,22 @@
         "Name": "Dov'è il mio token",
         "Hint": "Aggiunge la voce \"Dov'è il mio token\" al menu contestuale della tua voce nell'elenco dei giocatori. Apre la scena che contiene uno dei tuoi token e chiede quale quando più scene corrispondono."
       },
+      "HideCursor": {
+        "Name": "Nascondi cursore",
+        "Hint": "Consente a ogni utente di nascondere il proprio cursore e il proprio righello agli altri client. Ogni utente lo attiva dall'elenco dei giocatori, dal menu contestuale o dalla scorciatoia; un ping mostra comunque il cursore mentre viene disegnato. Solo per il game master."
+      },
+      "Pointer": {
+        "Name": "Abilita puntatore",
+        "Hint": "Consente a ogni utente di mostrare il puntatore mentre tiene premuto il suo comando. Ogni utente può disabilitarlo per sé dall'elenco dei giocatori, dal menu contestuale, dalla scorciatoia o dall'API; il game master può disabilitarlo per qualsiasi utente. Solo per il game master."
+      },
+      "Ping": {
+        "Name": "Abilita ping",
+        "Hint": "Consente a ogni utente di posizionare ping sul canvas. Ogni utente può disabilitarlo per sé dall'elenco dei giocatori, dal menu contestuale, dalla scorciatoia o dall'API; il game master può disabilitarlo per qualsiasi utente. Solo per il game master."
+      },
+      "ForcePing": {
+        "Name": "Abilita force ping",
+        "Hint": "Consente al game master di posizionare un ping che sposta la vista di tutti i giocatori su di esso. Un game master può disabilitarlo per sé o per un altro game master dall'elenco dei giocatori, dal menu contestuale, dalla scorciatoia o dall'API. Solo per il game master."
+      },
       "PingPull": {
         "Name": "Sposta la camera sul force ping",
         "Hint": "Se attivo, un force ping sposta la camera sul punto indicato. Disattivalo per mostrare solo il ping."
@@ -123,7 +139,15 @@
     "ContextMenu": {
       "GoToPlayer": "Vai al giocatore",
       "PullPlayers": "Trascina i giocatori nella scena",
-      "WhereIsMyToken": "Dov'è il mio token"
+      "WhereIsMyToken": "Dov'è il mio token",
+      "HideCursor": "Nascondi cursore",
+      "ShowCursor": "Mostra cursore",
+      "DisablePointer": "Disabilita puntatore",
+      "EnablePointer": "Abilita puntatore",
+      "DisablePing": "Disabilita ping",
+      "EnablePing": "Abilita ping",
+      "DisableForcePing": "Disabilita force ping",
+      "EnableForcePing": "Abilita force ping"
     },
     "PullPlayers": {
       "Title": "Trascina i giocatori in {scene}",
@@ -136,6 +160,16 @@
       "Scene": "Scena",
       "Submit": "Cambia scena",
       "None": "Nessuna scena contiene un token che possiedi."
+    },
+    "Players": {
+      "HideCursor": "Nascondi cursore",
+      "ShowCursor": "Mostra cursore",
+      "DisablePointer": "Disabilita puntatore",
+      "EnablePointer": "Abilita puntatore",
+      "DisablePing": "Disabilita ping",
+      "EnablePing": "Abilita ping",
+      "DisableForcePing": "Disabilita force ping",
+      "EnableForcePing": "Abilita force ping"
     },
     "Keybindings": {
       "Pointer": {
@@ -153,6 +187,22 @@
       "NoPull": {
         "Name": "Ping senza spostare la camera",
         "Hint": "Tieni premuto mentre piazzi un ping forzato per disegnarlo senza spostare la vista di nessun giocatore. Solo per il game master."
+      },
+      "HideCursor": {
+        "Name": "Nascondi o mostra il cursore",
+        "Hint": "Nasconde il tuo cursore e il tuo righello agli altri client, oppure li mostra di nuovo. Un ping mostra comunque il tuo cursore mentre viene disegnato."
+      },
+      "TogglePointer": {
+        "Name": "Disabilita o abilita il tuo puntatore",
+        "Hint": "Disabilita il tuo puntatore per te, oppure abilitalo di nuovo. Il game master può cambiare il puntatore di qualsiasi utente anche dall'elenco dei giocatori."
+      },
+      "TogglePing": {
+        "Name": "Disabilita o abilita il tuo ping",
+        "Hint": "Disabilita i tuoi ping per te, oppure abilitali di nuovo. Il game master può cambiare il ping di qualsiasi utente anche dall'elenco dei giocatori."
+      },
+      "ToggleForcePing": {
+        "Name": "Disabilita o abilita il tuo force ping",
+        "Hint": "Disabilita il tuo force ping per te, oppure abilitalo di nuovo. Solo per il game master."
       }
     }
   }

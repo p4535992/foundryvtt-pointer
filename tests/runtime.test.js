@@ -24,18 +24,61 @@ const keybindingActions = new Map();
 const keybindingStored = new Map();
 const keybindingWrites = [];
 const pingCalls = [];
+const activityBroadcasts = [];
+const cursorUpdates = [];
+const rulerUpdates = [];
+const userFlags = new Map();
+const cursors = new Map();
 let debugValue = false;
+
+/**
+ * Read one stored user flag of the user doubles.
+ * @param {string} userId
+ * @param {string} moduleId
+ * @param {string} key
+ * @returns {unknown}
+ */
+function readFlag(userId, moduleId, key) {
+  return userFlags.get(`${userId}.${moduleId}.${key}`);
+}
+
+/**
+ * Store one user flag of the user doubles.
+ * @param {string} userId
+ * @param {string} moduleId
+ * @param {string} key
+ * @param {unknown} value
+ * @returns {unknown}
+ */
+function writeFlag(userId, moduleId, key, value) {
+  userFlags.set(`${userId}.${moduleId}.${key}`, value);
+  return value;
+}
 
 const user = {
   id: "current-user",
   active: true,
   isGM: true,
+  isSelf: true,
   color: { css: "#ff0000" },
   can: () => true,
   hasPermission: () => true,
-  getFlag: () => undefined,
-  setFlag: async () => {},
-  unsetFlag: async () => {},
+  getFlag: (moduleId, key) => readFlag(user.id, moduleId, key),
+  setFlag: async (moduleId, key, value) => writeFlag(user.id, moduleId, key, value),
+  unsetFlag: async (moduleId, key) => {
+    userFlags.delete(`${user.id}.${moduleId}.${key}`);
+  },
+};
+const remoteUser = {
+  id: "remote-user",
+  name: "Remote",
+  active: true,
+  isGM: false,
+  isSelf: false,
+  color: { css: "#00ff00" },
+  hasPermission: () => true,
+  getFlag: (moduleId, key) => readFlag(remoteUser.id, moduleId, key),
+  setFlag: async (moduleId, key, value) => writeFlag(remoteUser.id, moduleId, key, value),
 };
 const users = new Map([[user.id, user]]);
 const moduleRecord = {
@@ -92,6 +135,84 @@ class SceneCollection extends Map {
   }
 }
 
+/** Minimal DOM element double for the Players list and the scene entries. */
+class FakeElement {
+  /**
+   * Create an element double.
+   * @param {object} [dataset]
+   * @param {string[]} [selectors]
+   */
+  constructor(dataset = {}, selectors = []) {
+    this.dataset = { ...dataset };
+    this.selectors = selectors;
+    this.children = [];
+    this.classes = new Set();
+    this.listeners = new Map();
+    this.attributes = new Map();
+    this.classList = {
+      add: (name) => this.classes.add(name),
+      remove: (name) => this.classes.delete(name),
+      contains: (name) => this.classes.has(name),
+      toggle: (name, force) => {
+        const active = force ?? !this.classes.has(name);
+        if (active) this.classes.add(name);
+        else this.classes.delete(name);
+        return active;
+      },
+    };
+  }
+  addEventListener(type, handler, capture = false) {
+    const key = `${type}:${capture === true || capture?.capture === true ? "capture" : "bubble"}`;
+    const handlers = this.listeners.get(key) ?? [];
+    handlers.push(handler);
+    this.listeners.set(key, handlers);
+  }
+  dispatch(type, event, capture = false) {
+    for (const handler of this.listeners.get(`${type}:${capture ? "capture" : "bubble"}`) ?? []) handler(event);
+  }
+  setAttribute(name, value) {
+    this.attributes.set(name, String(value));
+  }
+  getAttribute(name) {
+    return this.attributes.get(name) ?? null;
+  }
+  removeAttribute(name) {
+    this.attributes.delete(name);
+  }
+  append(child) {
+    child.parent = this;
+    this.children.push(child);
+  }
+  remove() {
+    const index = this.parent?.children.indexOf(this) ?? -1;
+    if (index !== -1) this.parent.children.splice(index, 1);
+  }
+  contains(node) {
+    return node === this || this.children.some((child) => child.contains(node));
+  }
+  matches(selector) {
+    const parts = selector.split(",").map((part) => part.trim());
+    if (parts.some((part) => this.selectors.includes(part))) return true;
+    return parts.some((part) => part.startsWith(".") && (this.className ?? "").split(" ").includes(part.slice(1)));
+  }
+  closest(selector) {
+    if (this.matches(selector)) return this;
+    return this.parent?.closest(selector) ?? null;
+  }
+  querySelector(selector) {
+    return this.querySelectorAll(selector)[0] ?? null;
+  }
+  querySelectorAll(selector) {
+    const found = [];
+    for (const child of this.children) {
+      if (child.matches(selector)) found.push(child);
+      found.push(...child.querySelectorAll(selector));
+    }
+    return found;
+  }
+}
+
+globalThis.document = { createElement: () => new FakeElement() };
 globalThis.PIXI = { Container: PixiContainer, Sprite: PixiSprite, Point: PixiPoint };
 globalThis.window = { addEventListener() {}, removeEventListener() {} };
 globalThis.Handlebars = { helpers, registerHelper: (values) => Object.assign(helpers, values) };
@@ -123,8 +244,50 @@ globalThis.foundry = {
       height: 10,
       width: 10,
     }),
+    containers: {
+      Cursor: class {
+        constructor() {
+          this.visible = true;
+        }
+        /**
+         * Mirror Foundry's visibility rule for a user cursor.
+         * @param {object} cursorUser
+         * @returns {void}
+         */
+        refreshVisibility(cursorUser) {
+          this.visible = !cursorUser.isSelf && cursorUser.hasPermission("SHOW_CURSOR");
+        }
+      },
+    },
     layers: {
       ControlsLayer: class {
+        /**
+         * Record the cursor Foundry would update.
+         * @param {object} cursorUser
+         * @param {{x: number, y: number} | null} position
+         * @returns {void}
+         */
+        updateCursor(cursorUser, position) {
+          cursorUpdates.push([cursorUser.id, position]);
+        }
+        /**
+         * Record the ruler Foundry would update.
+         * @param {object} rulerUser
+         * @param {{path: object[], hidden: boolean} | null} data
+         * @returns {Promise<void>}
+         */
+        async updateRuler(rulerUser, data) {
+          rulerUpdates.push([rulerUser.id, data]);
+        }
+        /**
+         * Return the cursor double of one user, creating it on first use.
+         * @param {string} userId
+         * @returns {{visible: boolean}}
+         */
+        getCursorForUser(userId) {
+          if (!cursors.has(userId)) cursors.set(userId, { visible: true });
+          return cursors.get(userId);
+        }
         /**
          * Record the ping Foundry would draw.
          * @param {object} pingUser
@@ -137,6 +300,22 @@ globalThis.foundry = {
           return true;
         }
       },
+    },
+  },
+  documents: {
+    User: class {
+      constructor(record) {
+        Object.assign(this, record);
+      }
+      /**
+       * Record the activity broadcast Foundry would send.
+       * @param {object} [activityData]
+       * @param {{volatile?: boolean}} [options]
+       * @returns {void}
+       */
+      broadcastActivity(activityData = {}, options = {}) {
+        activityBroadcasts.push({ user: this.id, activityData, options });
+      }
     },
   },
   utils: {
@@ -227,9 +406,58 @@ globalThis.canvas = {
     animatePanCalls.push(options);
   },
 };
+/**
+ * Register one hook handler in the Foundry hook double.
+ * @param {string} name
+ * @param {(...args: unknown[]) => unknown} handler
+ * @param {boolean} once
+ * @returns {void}
+ */
+function addHookHandler(name, handler, once) {
+  const handlers = hookHandlers.get(name) ?? [];
+  const entry = once
+    ? (...args) => {
+        hookHandlers.set(
+          name,
+          (hookHandlers.get(name) ?? []).filter((item) => item !== entry),
+        );
+        return handler(...args);
+      }
+    : handler;
+  handlers.push(entry);
+  hookHandlers.set(name, handlers);
+}
+
+/**
+ * Call every handler registered for a hook in the Foundry hook double.
+ * @param {string} name
+ * @param {...unknown} args
+ * @returns {number} Number of handlers called.
+ */
+function emitHook(name, ...args) {
+  const handlers = [...(hookHandlers.get(name) ?? [])];
+  for (const handler of handlers) handler(...args);
+  return handlers.length;
+}
+
+/**
+ * Whether at least one handler is registered for a hook.
+ * @param {string} name
+ * @returns {boolean}
+ */
+function hasHook(name) {
+  return (hookHandlers.get(name)?.length ?? 0) > 0;
+}
+
 globalThis.Hooks = {
-  on: (name, handler) => hookHandlers.set(name, handler),
-  once: (name, handler) => hookHandlers.set(name, handler),
+  on: (name, handler) => addHookHandler(name, handler, false),
+  once: (name, handler) => addHookHandler(name, handler, true),
+  off: (name, handler) => {
+    hookHandlers.set(
+      name,
+      (hookHandlers.get(name) ?? []).filter((entry) => entry !== handler),
+    );
+  },
   callAll: (...args) => emitted.push(args),
 };
 
@@ -247,8 +475,12 @@ test("init registers settings, the design studio, the API and the query handlers
   assert.deepEqual(registered.map((entry) => entry.key).sort(), [
     "collection",
     "debug",
+    "forcePing",
     "goToPlayer",
+    "hideCursor",
+    "ping",
     "pingPull",
+    "pointer",
     "pullPlayers",
     "whereIsMyToken",
   ]);
@@ -256,23 +488,41 @@ test("init registers settings, the design studio, the API and the query handlers
   assert.equal(typeof queries[`${MODULE_ID}.getStatus`], "function");
   assert.equal(typeof queries[`${MODULE_ID}.compat-getStatus`], "function");
   assert.equal(typeof helpers[`${MODULE_ID}-t`], "function");
-  assert.equal(typeof hookHandlers.get("renderSettingsConfig"), "function");
-  assert.equal(typeof hookHandlers.get("canvasReady"), "function");
-  assert.equal(typeof hookHandlers.get("canvasTearDown"), "function");
-  assert.equal(typeof hookHandlers.get("createUser"), "function");
-  assert.equal(typeof hookHandlers.get("deleteUser"), "function");
-  assert.equal(typeof hookHandlers.get("getUserContextOptions"), "function");
-  assert.equal(typeof hookHandlers.get("getSceneContextOptions"), "function");
+  assert.equal(hasHook("renderSettingsConfig"), true);
+  assert.equal(hasHook("canvasReady"), true);
+  assert.equal(hasHook("canvasTearDown"), true);
+  assert.equal(hasHook("createUser"), true);
+  assert.equal(hasHook("deleteUser"), true);
+  assert.equal(hasHook("getUserContextOptions"), true);
+  assert.equal(hasHook("getSceneContextOptions"), true);
+  assert.equal(hasHook("updateUser"), true);
+  assert.equal(hasHook("renderPlayers"), true);
+  assert.equal(hasHook("renderSceneNavigation"), true);
+  assert.equal(hasHook("renderSceneDirectory"), true);
   assert.deepEqual([...keybindingActions.keys()].sort(), [
     "pointer.forcePing",
+    "pointer.hideCursor",
     "pointer.noPull",
     "pointer.ping",
     "pointer.pointer",
+    "pointer.toggleForcePing",
+    "pointer.togglePing",
+    "pointer.togglePointer",
   ]);
   assert.equal(keybindingActions.get("pointer.pointer").editable[0].key, "KeyX");
   assert.equal(keybindingActions.get("pointer.forcePing").restricted, true);
   assert.equal(keybindingActions.get("pointer.noPull").restricted, true);
   assert.equal(keybindingActions.get("pointer.noPull").editable[0].key, "KeyN");
+  assert.equal(keybindingActions.get("pointer.hideCursor").editable[0].key, "KeyC");
+  assert.equal(keybindingActions.get("pointer.toggleForcePing").restricted, true);
+  assert.deepEqual(keybindingActions.get("pointer.togglePointer").editable, []);
+  for (const key of ["pointer", "ping", "forcePing"]) {
+    const setting = registered.find((entry) => entry.key === key);
+    assert.equal(setting.options.scope, "world");
+    assert.equal(setting.options.config, true);
+    assert.equal(setting.options.default, true);
+    assert.equal(typeof setting.options.onChange, "function");
+  }
   assert.equal(typeof globalThis.CONFIG.Canvas.pings.styles.pointer?.class, "function");
   assert.equal(moduleApi.ready, false);
   assert.equal(moduleRecord.socket, true);
@@ -297,7 +547,7 @@ test("ready loads templates, exposes the socket service and resolves readiness",
   assert.equal(await moduleApi.whenReady, moduleApi);
   assert.equal(moduleRecord.toObject(true).socket, true);
   assert.deepEqual(emitted, [[`${MODULE_ID}.ready`, moduleApi]]);
-  assert.equal(typeof hookHandlers.get("updateUser"), "function");
+  assert.equal(hasHook("updateUser"), true);
 
   const status = await queries[`${MODULE_ID}.getStatus`]({}, { user });
   assert.deepEqual(status, {
@@ -648,8 +898,8 @@ test("user membership hooks add and remove pointer designs", () => {
     removeUser: (userId) => removed.push(userId),
   };
 
-  hookHandlers.get("createUser")({ id: "new-user" });
-  hookHandlers.get("deleteUser")({ id: "gone-user" });
+  emitHook("createUser", { id: "new-user" });
+  emitHook("deleteUser", { id: "gone-user" });
 
   assert.deepEqual(added, ["new-user"]);
   assert.deepEqual(removed, ["gone-user"]);
@@ -665,7 +915,7 @@ test("canvas teardown releases the pointer container", () => {
   };
   socketEmits.length = 0;
 
-  hookHandlers.get("canvasTearDown")();
+  emitHook("canvasTearDown");
 
   assert.equal(destroyed, true);
   assert.equal(globalThis.canvas.controls.pointer, null);
@@ -682,7 +932,7 @@ test("canvas teardown hides an active pointer on the other clients", () => {
   socketEmits.length = 0;
   pointerManager.start();
 
-  hookHandlers.get("canvasTearDown")();
+  emitHook("canvasTearDown");
 
   assert.deepEqual(socketEmits, [{ channel: "module.pointer", data: { senderId: user.id, stop: true } }]);
 
@@ -690,7 +940,7 @@ test("canvas teardown hides an active pointer on the other clients", () => {
   socketEmits.length = 0;
   globalThis.canvas.controls.addChild = (child) => child;
   try {
-    hookHandlers.get("canvasReady")();
+    emitHook("canvasReady");
     assert.deepEqual(shown, [user.id]);
     assert.equal(pointerManager.active, true);
   } finally {
@@ -782,11 +1032,22 @@ test("a ping uses the duration of its design", async () => {
 
 test("the Players list menu exposes the where-is-my-token entry only for the current user", () => {
   const options = [];
-  hookHandlers.get("getUserContextOptions")(null, options);
+  emitHook("getUserContextOptions", null, options);
 
   assert.deepEqual(
     options.map((entry) => entry.label),
-    ["pointer.ContextMenu.GoToPlayer", "pointer.ContextMenu.WhereIsMyToken"],
+    [
+      "pointer.ContextMenu.GoToPlayer",
+      "pointer.ContextMenu.WhereIsMyToken",
+      "pointer.ContextMenu.HideCursor",
+      "pointer.ContextMenu.ShowCursor",
+      "pointer.ContextMenu.DisablePointer",
+      "pointer.ContextMenu.EnablePointer",
+      "pointer.ContextMenu.DisablePing",
+      "pointer.ContextMenu.EnablePing",
+      "pointer.ContextMenu.DisableForcePing",
+      "pointer.ContextMenu.EnableForcePing",
+    ],
   );
   const entry = options[1];
   assert.equal(entry.visible({ dataset: { userId: user.id } }), true);
@@ -857,4 +1118,589 @@ test("the Players list menu exposes the where-is-my-token entry only for the cur
   });
 
   assert.equal(entry.visible({ dataset: { userId: "someone-else" } }), false);
+});
+
+/**
+ * Create a drag event double for a Players list entry or a scene entry.
+ * @param {FakeElement} target
+ * @param {object} dataTransfer
+ * @returns {object}
+ */
+function dragEvent(target, dataTransfer) {
+  return {
+    target,
+    dataTransfer,
+    relatedTarget: null,
+    defaultPrevented: false,
+    propagationStopped: false,
+    preventDefault() {
+      this.defaultPrevented = true;
+    },
+    stopPropagation() {
+      this.propagationStopped = true;
+    },
+  };
+}
+
+test("a hidden user hides its cursor and ruler from the other clients", async () => {
+  const { isCursorHidden, setCursorHidden } = await import("../src/scripts/cursor-visibility.js");
+  users.set(remoteUser.id, remoteUser);
+  try {
+    assert.equal(isCursorHidden(remoteUser), false);
+    assert.equal(await setCursorHidden(remoteUser.id, true), true);
+    assert.equal(isCursorHidden(remoteUser), true);
+    assert.equal(readFlag(remoteUser.id, MODULE_ID, "hidden"), true);
+    assert.equal(await setCursorHidden(remoteUser.id, false), false);
+    assert.equal(isCursorHidden(remoteUser), false);
+  } finally {
+    users.delete(remoteUser.id);
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.hidden`);
+  }
+});
+
+test("a hidden user broadcasts no cursor or ruler but keeps its pings", async () => {
+  const { setCursorHidden } = await import("../src/scripts/cursor-visibility.js");
+  const actor = new globalThis.foundry.documents.User({
+    id: remoteUser.id,
+    isSelf: true,
+    getFlag: remoteUser.getFlag,
+  });
+  users.set(remoteUser.id, remoteUser);
+  try {
+    actor.broadcastActivity({ sceneId: "scene-1", cursor: { x: 1, y: 2 }, ruler: [{ x: 0, y: 0 }] });
+    assert.deepEqual(activityBroadcasts.at(-1).activityData.cursor, { x: 1, y: 2 });
+
+    await setCursorHidden(remoteUser.id, true);
+    actor.broadcastActivity({ sceneId: "scene-1", cursor: { x: 1, y: 2 }, ruler: [{ x: 0, y: 0 }], targets: ["t"] });
+    assert.deepEqual(activityBroadcasts.at(-1).activityData, { sceneId: "scene-1", targets: ["t"] });
+
+    // A ruler clear still reaches the other clients so a drawn ruler is removed.
+    actor.broadcastActivity({ ruler: null });
+    assert.deepEqual(activityBroadcasts.at(-1).activityData, { ruler: null });
+
+    // A ping keeps its cursor so the ping shows where it was placed.
+    actor.broadcastActivity({ cursor: { x: 3, y: 4 }, ping: { scene: "scene-1" } });
+    assert.deepEqual(activityBroadcasts.at(-1).activityData.cursor, { x: 3, y: 4 });
+  } finally {
+    users.delete(remoteUser.id);
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.hidden`);
+  }
+});
+
+test("the incoming cursor and ruler of a hidden user stay hidden", async () => {
+  const { beginCursorPing, endCursorPing, setCursorHidden } = await import("../src/scripts/cursor-visibility.js");
+  const layer = new globalThis.foundry.canvas.layers.ControlsLayer();
+  const cursor = new globalThis.foundry.canvas.containers.Cursor();
+  users.set(remoteUser.id, remoteUser);
+  try {
+    await setCursorHidden(remoteUser.id, true);
+
+    cursor.refreshVisibility(remoteUser);
+    assert.equal(cursor.visible, false);
+
+    // The cursor of a hidden user is shown while its ping is drawn.
+    beginCursorPing(remoteUser);
+    cursor.refreshVisibility(remoteUser);
+    assert.equal(cursor.visible, true);
+    endCursorPing(remoteUser);
+    cursor.refreshVisibility(remoteUser);
+    assert.equal(cursor.visible, false);
+
+    rulerUpdates.length = 0;
+    await layer.updateRuler(remoteUser, { path: [{ x: 1, y: 2 }], hidden: false });
+    assert.deepEqual(rulerUpdates, [[remoteUser.id, null]]);
+  } finally {
+    users.delete(remoteUser.id);
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.hidden`);
+  }
+});
+
+test("a ping shows the cursor of a hidden sender while it is drawn", async () => {
+  const { isCursorPinging, setCursorHidden } = await import("../src/scripts/cursor-visibility.js");
+  const layer = new globalThis.foundry.canvas.layers.ControlsLayer();
+  const pinging = [];
+  const updateCursor = layer.updateCursor.bind(layer);
+  layer.updateCursor = (cursorUser, position) => {
+    pinging.push(isCursorPinging(cursorUser));
+    updateCursor(cursorUser, position);
+  };
+  users.set(remoteUser.id, remoteUser);
+  cursorUpdates.length = 0;
+  try {
+    await setCursorHidden(remoteUser.id, true);
+    await layer.handlePing(remoteUser, { x: 10, y: 20 }, { scene: "scene-1", pointer: { userId: remoteUser.id } });
+
+    assert.deepEqual(pinging, [true]);
+    assert.deepEqual(cursorUpdates, [[remoteUser.id, { x: 10, y: 20 }]]);
+    assert.equal(layer.getCursorForUser(remoteUser.id).visible, false);
+    assert.equal(isCursorPinging(remoteUser), false);
+  } finally {
+    users.delete(remoteUser.id);
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.hidden`);
+  }
+});
+
+test("the Players list toggle hides the cursor of its user", async () => {
+  const { decoratePlayersList } = await import("../src/scripts/cursor-visibility.js");
+  const list = new FakeElement();
+  const ownRow = new FakeElement({ userId: user.id }, [".player[data-user-id]"]);
+  const remoteRow = new FakeElement({ userId: remoteUser.id }, [".player[data-user-id]"]);
+  list.append(ownRow);
+  list.append(remoteRow);
+  users.set(remoteUser.id, remoteUser);
+  try {
+    decoratePlayersList(list);
+    const ownButton = ownRow.querySelector(".pointer-cursor-toggle");
+    assert.equal(ownButton.getAttribute("aria-pressed"), "false");
+    assert.equal(ownButton.dataset.tooltip, "pointer.Players.HideCursor");
+    assert.equal(remoteRow.querySelector(".pointer-cursor-toggle").getAttribute("aria-pressed"), "false");
+
+    ownButton.dispatch("click", { currentTarget: ownButton, preventDefault() {}, stopPropagation() {} });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(readFlag(user.id, MODULE_ID, "hidden"), true);
+
+    decoratePlayersList(list);
+    assert.equal(ownRow.querySelectorAll(".pointer-cursor-toggle").length, 1);
+    assert.equal(ownRow.querySelector(".pointer-cursor-toggle").getAttribute("aria-pressed"), "true");
+    assert.equal(ownRow.querySelector(".pointer-cursor-toggle").dataset.tooltip, "pointer.Players.ShowCursor");
+  } finally {
+    users.delete(remoteUser.id);
+    userFlags.delete(`${user.id}.${MODULE_ID}.hidden`);
+  }
+});
+
+test("the hide cursor keybinding toggles the user flag", async () => {
+  const hideCursor = keybindingActions.get("pointer.hideCursor");
+  try {
+    assert.equal(hideCursor.onDown(), true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(readFlag(user.id, MODULE_ID, "hidden"), true);
+
+    assert.equal(hideCursor.onDown(), true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(readFlag(user.id, MODULE_ID, "hidden"), false);
+  } finally {
+    userFlags.delete(`${user.id}.${MODULE_ID}.hidden`);
+  }
+});
+
+test("hiding a cursor clears the cursor and the ruler already drawn", async () => {
+  const { refreshCursorVisibility, setCursorHidden } = await import("../src/scripts/cursor-visibility.js");
+  const previousControls = globalThis.canvas.controls;
+  const layer = new globalThis.foundry.canvas.layers.ControlsLayer();
+  globalThis.canvas.controls = layer;
+  users.set(remoteUser.id, remoteUser);
+  rulerUpdates.length = 0;
+  try {
+    await setCursorHidden(remoteUser.id, true);
+    emitHook("updateUser", remoteUser, { flags: { pointer: { hidden: true } } });
+    assert.equal(layer.getCursorForUser(remoteUser.id).visible, false);
+    assert.deepEqual(rulerUpdates, [[remoteUser.id, null]]);
+
+    // Switching the feature off stops hiding the cursor of the flagged users.
+    settingValues.set(`${MODULE_ID}.hideCursor`, false);
+    rulerUpdates.length = 0;
+    refreshCursorVisibility();
+    assert.deepEqual(rulerUpdates, []);
+  } finally {
+    settingValues.set(`${MODULE_ID}.hideCursor`, true);
+    globalThis.canvas.controls = previousControls;
+    users.delete(remoteUser.id);
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.hidden`);
+  }
+});
+
+test("dragging a player onto a scene pulls that player for the game master", async () => {
+  const { USER_DRAG_TYPE } = await import("../src/scripts/scene-drop.js");
+  const pulled = [];
+  const previousScenes = globalThis.game.scenes;
+  globalThis.game.scenes = new Map([
+    [
+      "scene-2",
+      {
+        id: "scene-2",
+        visible: true,
+        pullUsers: (ids, options) => pulled.push([ids, options]),
+      },
+    ],
+  ]);
+  const navigation = new FakeElement();
+  const entry = new FakeElement({ sceneId: "scene-2", levelId: "level-2" }, [".scene[data-scene-id]"]);
+  navigation.append(entry);
+  emitHook("renderSceneNavigation", { element: navigation });
+  const event = dragEvent(entry, { types: [USER_DRAG_TYPE], getData: () => remoteUser.id });
+  try {
+    navigation.dispatch("dragover", event, true);
+    assert.equal(event.defaultPrevented, true);
+    assert.equal(event.propagationStopped, true);
+    assert.equal(entry.classes.has("pointer-drop-target"), true);
+
+    navigation.dispatch("drop", event, true);
+    assert.equal(entry.classes.has("pointer-drop-target"), false);
+    assert.deepEqual(pulled, [[[remoteUser.id], { level: "level-2" }]]);
+  } finally {
+    globalThis.game.scenes = previousScenes;
+  }
+});
+
+test("a native scene drag is left to Foundry", () => {
+  const navigation = new FakeElement();
+  const entry = new FakeElement({ sceneId: "scene-2" }, [".scene[data-scene-id]"]);
+  navigation.append(entry);
+  emitHook("renderSceneNavigation", { element: navigation });
+  const event = dragEvent(entry, { types: ["text/plain"], getData: () => "{}" });
+
+  navigation.dispatch("dragover", event, true);
+  navigation.dispatch("drop", event, true);
+
+  assert.equal(event.defaultPrevented, false);
+  assert.equal(event.propagationStopped, false);
+});
+
+test("a player switches scenes only by dropping their own Players list entry", async () => {
+  const { dropPlayerOnScene } = await import("../src/scripts/scene-drop.js");
+  const viewed = [];
+  const previous = { scenes: globalThis.game.scenes, user: globalThis.game.user };
+  const scene = (id, visible) => ({
+    id,
+    visible,
+    pullUsers() {
+      throw new Error("A player cannot pull other users.");
+    },
+    view: async (options) => viewed.push([id, options]),
+  });
+  globalThis.game.scenes = new Map([
+    ["scene-1", scene("scene-1", true)],
+    ["scene-2", scene("scene-2", true)],
+    ["scene-3", scene("scene-3", false)],
+  ]);
+  globalThis.game.user = { ...user, isGM: false };
+  try {
+    assert.equal(await dropPlayerOnScene(user.id, "scene-2", "level-2"), true);
+    assert.deepEqual(viewed, [["scene-2", { level: "level-2" }]]);
+
+    // The viewed scene needs no switch, and a scene the user cannot see is refused.
+    assert.equal(await dropPlayerOnScene(user.id, "scene-1"), false);
+    assert.equal(await dropPlayerOnScene(user.id, "scene-3"), false);
+    // A player never pulls another user.
+    assert.equal(await dropPlayerOnScene(remoteUser.id, "scene-2"), false);
+    assert.deepEqual(viewed, [["scene-2", { level: "level-2" }]]);
+  } finally {
+    globalThis.game.scenes = previous.scenes;
+    globalThis.game.user = previous.user;
+  }
+});
+
+test("the Players list entries the current user may move are draggable", async () => {
+  const { USER_DRAG_TYPE } = await import("../src/scripts/scene-drop.js");
+  const list = new FakeElement();
+  const ownRow = new FakeElement({ userId: user.id }, [".player[data-user-id]"]);
+  const offlineRow = new FakeElement({ userId: "offline-user" }, [".player[data-user-id]"]);
+  list.append(ownRow);
+  list.append(offlineRow);
+  users.set("offline-user", { id: "offline-user", active: false });
+  try {
+    emitHook("renderPlayers", { element: list });
+    assert.equal(ownRow.draggable, true);
+    assert.equal(offlineRow.draggable, undefined);
+
+    const written = [];
+    const event = { target: ownRow, dataTransfer: { setData: (type, data) => written.push([type, data]) } };
+    list.dispatch("dragstart", event);
+    assert.deepEqual(written, [[USER_DRAG_TYPE, user.id]]);
+    assert.equal(event.dataTransfer.effectAllowed, "copyMove");
+    assert.equal(ownRow.classes.has("pointer-dragging"), true);
+
+    list.dispatch("dragend", event);
+    assert.equal(ownRow.classes.has("pointer-dragging"), false);
+  } finally {
+    users.delete("offline-user");
+  }
+});
+
+test("a user can disable a feature for themselves and the game master for any user", async () => {
+  const { canToggleFeature, isFeatureDisabled, isFeatureEnabled, setFeatureDisabled, toggleFeatureDisabled } =
+    await import("../src/scripts/feature-toggles.js");
+  users.set(remoteUser.id, remoteUser);
+  try {
+    assert.equal(isFeatureEnabled("pointer", remoteUser), true);
+    assert.equal(isFeatureEnabled("unknown", remoteUser), false);
+    assert.equal(await setFeatureDisabled(remoteUser.id, "pointer", true), true);
+    assert.deepEqual(readFlag(remoteUser.id, MODULE_ID, "disabled"), ["pointer"]);
+    assert.equal(isFeatureDisabled(remoteUser, "pointer"), true);
+    assert.equal(isFeatureEnabled("pointer", remoteUser), false);
+    assert.equal(isFeatureEnabled("ping", remoteUser), true);
+
+    assert.equal(await setFeatureDisabled(remoteUser.id, "ping", true), true);
+    assert.deepEqual(readFlag(remoteUser.id, MODULE_ID, "disabled"), ["pointer", "ping"]);
+    assert.equal(await setFeatureDisabled(remoteUser.id, "pointer", false), false);
+    assert.deepEqual(readFlag(remoteUser.id, MODULE_ID, "disabled"), ["ping"]);
+    assert.equal(await toggleFeatureDisabled(remoteUser.id, "ping"), false);
+    assert.deepEqual(readFlag(remoteUser.id, MODULE_ID, "disabled"), []);
+
+    // Force ping belongs to the game master, so a player entry does not expose it.
+    assert.equal(canToggleFeature(remoteUser.id, "forcePing"), false);
+    assert.equal(canToggleFeature(user.id, "forcePing"), true);
+
+    // A player changes only their own features.
+    const previousUser = globalThis.game.user;
+    globalThis.game.user = { ...remoteUser, isSelf: true };
+    try {
+      assert.equal(canToggleFeature(user.id, "pointer"), false);
+      assert.equal(canToggleFeature(remoteUser.id, "pointer"), true);
+      assert.equal(await setFeatureDisabled(user.id, "pointer", true), false);
+    } finally {
+      globalThis.game.user = previousUser;
+    }
+
+    // The world setting of a feature gates its per-user toggle.
+    settingValues.set(`${MODULE_ID}.pointer`, false);
+    assert.equal(isFeatureEnabled("pointer", remoteUser), false);
+    assert.equal(await setFeatureDisabled(remoteUser.id, "pointer", true), false);
+    assert.deepEqual(readFlag(remoteUser.id, MODULE_ID, "disabled"), []);
+  } finally {
+    settingValues.set(`${MODULE_ID}.pointer`, true);
+    users.delete(remoteUser.id);
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.disabled`);
+  }
+});
+
+test("the Players list feature toggles disable a feature of their user", async () => {
+  const { decorateFeatureToggles } = await import("../src/scripts/feature-toggles.js");
+  const list = new FakeElement();
+  const ownRow = new FakeElement({ userId: user.id }, [".player[data-user-id]"]);
+  const remoteRow = new FakeElement({ userId: remoteUser.id }, [".player[data-user-id]"]);
+  list.append(ownRow);
+  list.append(remoteRow);
+  users.set(remoteUser.id, remoteUser);
+  try {
+    decorateFeatureToggles(list);
+    assert.deepEqual(
+      ownRow.querySelectorAll(".pointer-feature-toggle").map((button) => button.dataset.feature),
+      ["pointer", "ping", "forcePing"],
+    );
+    // Force ping belongs to the game master, so a player entry shows only pointer and ping.
+    assert.deepEqual(
+      remoteRow.querySelectorAll(".pointer-feature-toggle").map((button) => button.dataset.feature),
+      ["pointer", "ping"],
+    );
+    const pointerButton = remoteRow
+      .querySelectorAll(".pointer-feature-toggle")
+      .find((button) => button.dataset.feature === "pointer");
+    assert.equal(pointerButton.getAttribute("aria-pressed"), "false");
+    assert.equal(pointerButton.dataset.tooltip, "pointer.Players.DisablePointer");
+
+    pointerButton.dispatch("click", { currentTarget: pointerButton, preventDefault() {}, stopPropagation() {} });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(readFlag(remoteUser.id, MODULE_ID, "disabled"), ["pointer"]);
+
+    decorateFeatureToggles(list);
+    assert.equal(pointerButton.getAttribute("aria-pressed"), "true");
+    assert.equal(pointerButton.dataset.tooltip, "pointer.Players.EnablePointer");
+
+    // Switching the world setting off removes the toggle of that feature.
+    settingValues.set(`${MODULE_ID}.pointer`, false);
+    decorateFeatureToggles(list);
+    assert.equal(
+      remoteRow.querySelectorAll(".pointer-feature-toggle").some((button) => button.dataset.feature === "pointer"),
+      false,
+    );
+  } finally {
+    settingValues.set(`${MODULE_ID}.pointer`, true);
+    users.delete(remoteUser.id);
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.disabled`);
+  }
+});
+
+test("the feature keybindings toggle the user flag", async () => {
+  const togglePointer = keybindingActions.get("pointer.togglePointer");
+  const togglePing = keybindingActions.get("pointer.togglePing");
+  const toggleForcePing = keybindingActions.get("pointer.toggleForcePing");
+  try {
+    assert.equal(togglePointer.onDown(), true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(readFlag(user.id, MODULE_ID, "disabled"), ["pointer"]);
+
+    assert.equal(togglePointer.onDown(), true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(readFlag(user.id, MODULE_ID, "disabled"), []);
+
+    assert.equal(togglePing.onDown(), true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(readFlag(user.id, MODULE_ID, "disabled"), ["ping"]);
+
+    // A feature whose world setting is off is not toggled.
+    settingValues.set(`${MODULE_ID}.forcePing`, false);
+    assert.equal(toggleForcePing.onDown(), false);
+    assert.deepEqual(readFlag(user.id, MODULE_ID, "disabled"), ["ping"]);
+  } finally {
+    settingValues.set(`${MODULE_ID}.forcePing`, true);
+    userFlags.delete(`${user.id}.${MODULE_ID}.disabled`);
+  }
+});
+
+test("a disabled pointer feature stops the local pointer and hides remote pointers", async () => {
+  const shown = [];
+  const hidden = [];
+  const moved = [];
+  globalThis.canvas.controls.pointer = {
+    showPointer: (userId) => shown.push(userId),
+    hidePointer: (userId) => hidden.push(userId),
+    movePointer: (userId, position) => moved.push([userId, position]),
+    getMouseWorldCoord: () => ({ x: 1, y: 2 }),
+    updatePointerPosition() {},
+    ping() {},
+  };
+  users.set(remoteUser.id, remoteUser);
+  socketEmits.length = 0;
+  volatileEmits.length = 0;
+  pointerManager.lastTime = 0;
+  try {
+    // The local user cannot start the pointer while the feature is disabled.
+    userFlags.set(`${user.id}.${MODULE_ID}.disabled`, ["pointer"]);
+    pointerManager.start();
+    assert.equal(pointerManager.active, false);
+    assert.deepEqual(shown, []);
+    pointerManager._mouseMove({});
+    assert.deepEqual(volatileEmits, []);
+
+    // A remote pointer of a user whose pointer feature is disabled is hidden.
+    userFlags.set(`${remoteUser.id}.${MODULE_ID}.disabled`, ["pointer"]);
+    pointerManager._socketHandler({
+      senderId: remoteUser.id,
+      type: "pointer",
+      sceneId: "scene-1",
+      levelId: "level-1",
+      position: { x: 1, y: 2 },
+    });
+    assert.deepEqual(moved, []);
+    assert.deepEqual(hidden, [remoteUser.id]);
+
+    // Disabling the pointer of the local user stops the active pointer.
+    userFlags.delete(`${user.id}.${MODULE_ID}.disabled`);
+    pointerManager.start();
+    assert.equal(pointerManager.active, true);
+    userFlags.set(`${user.id}.${MODULE_ID}.disabled`, ["pointer"]);
+    emitHook("updateUser", user, { flags: { pointer: { disabled: ["pointer"] } } });
+    assert.equal(pointerManager.active, false);
+    assert.deepEqual(socketEmits.at(-1), {
+      channel: "module.pointer",
+      data: { senderId: user.id, stop: true },
+    });
+  } finally {
+    pointerManager.stop();
+    globalThis.canvas.controls.pointer = null;
+    users.delete(remoteUser.id);
+    userFlags.delete(`${user.id}.${MODULE_ID}.disabled`);
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.disabled`);
+  }
+});
+
+test("a disabled ping feature blocks local pings and drops incoming ones", async () => {
+  globalThis.canvas.controls.pointer = {
+    getMouseWorldCoord: () => ({ x: 7, y: 8 }),
+  };
+  users.set(remoteUser.id, remoteUser);
+  const layer = new globalThis.foundry.canvas.layers.ControlsLayer();
+  pingCalls.length = 0;
+  try {
+    userFlags.set(`${user.id}.${MODULE_ID}.disabled`, ["ping"]);
+    assert.equal(await pointerManager.ping(), false);
+    assert.equal(pingCalls.length, 0);
+
+    // A force ping also requires the force ping feature.
+    userFlags.set(`${user.id}.${MODULE_ID}.disabled`, ["forcePing"]);
+    assert.equal(await pointerManager.ping({ force: true }), false);
+
+    // An incoming module ping of a user whose ping feature is disabled is dropped.
+    userFlags.set(`${remoteUser.id}.${MODULE_ID}.disabled`, ["ping"]);
+    assert.equal(
+      await layer.handlePing(remoteUser, { x: 1, y: 2 }, { scene: "scene-1", pointer: { userId: remoteUser.id } }),
+      false,
+    );
+    assert.equal(pingCalls.length, 0);
+
+    // A force ping of a user whose force ping feature is disabled is drawn without the pull.
+    userFlags.set(`${remoteUser.id}.${MODULE_ID}.disabled`, ["forcePing"]);
+    await layer.handlePing(
+      remoteUser,
+      { x: 1, y: 2 },
+      { scene: "scene-1", pointer: { userId: remoteUser.id }, pull: true, zoom: 1.5 },
+    );
+    assert.equal(pingCalls.at(-1)[2].pull, false);
+  } finally {
+    globalThis.canvas.controls.pointer = null;
+    users.delete(remoteUser.id);
+    userFlags.delete(`${user.id}.${MODULE_ID}.disabled`);
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.disabled`);
+  }
+});
+
+test("the API disables and enables a feature of a user", async () => {
+  users.set(remoteUser.id, remoteUser);
+  try {
+    assert.equal(await moduleApi.disableFeature("ping"), true);
+    assert.deepEqual(readFlag(user.id, MODULE_ID, "disabled"), ["ping"]);
+    assert.equal(await moduleApi.enableFeature("ping"), false);
+    assert.deepEqual(readFlag(user.id, MODULE_ID, "disabled"), []);
+    assert.equal(await moduleApi.toggleFeature("pointer", remoteUser.id), true);
+    assert.deepEqual(readFlag(remoteUser.id, MODULE_ID, "disabled"), ["pointer"]);
+  } finally {
+    users.delete(remoteUser.id);
+    userFlags.delete(`${user.id}.${MODULE_ID}.disabled`);
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.disabled`);
+  }
+});
+
+test("the Players list menu toggles the features of the entry", async () => {
+  const options = [];
+  emitHook("getUserContextOptions", null, options);
+  users.set(remoteUser.id, remoteUser);
+  try {
+    const disablePointer = options.find((entry) => entry.label === "pointer.ContextMenu.DisablePointer");
+    const enablePointer = options.find((entry) => entry.label === "pointer.ContextMenu.EnablePointer");
+    const disableForcePing = options.find((entry) => entry.label === "pointer.ContextMenu.DisableForcePing");
+    assert.equal(disablePointer.visible({ dataset: { userId: user.id } }), true);
+    assert.equal(enablePointer.visible({ dataset: { userId: user.id } }), false);
+    // Force ping belongs to the game master, so a player entry exposes no force ping entry.
+    assert.equal(disableForcePing.visible({ dataset: { userId: remoteUser.id } }), false);
+    assert.equal(disablePointer.visible({ dataset: { userId: remoteUser.id } }), true);
+
+    disablePointer.onClick({}, { dataset: { userId: remoteUser.id } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(readFlag(remoteUser.id, MODULE_ID, "disabled"), ["pointer"]);
+    assert.equal(disablePointer.visible({ dataset: { userId: remoteUser.id } }), false);
+    assert.equal(enablePointer.visible({ dataset: { userId: remoteUser.id } }), true);
+
+    // Switching the world setting off hides both entries.
+    settingValues.set(`${MODULE_ID}.pointer`, false);
+    assert.equal(enablePointer.visible({ dataset: { userId: remoteUser.id } }), false);
+  } finally {
+    settingValues.set(`${MODULE_ID}.pointer`, true);
+    users.delete(remoteUser.id);
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.disabled`);
+  }
+});
+
+test("switching a feature setting off hides the pointer of the flagged users", async () => {
+  const { refreshFeatureToggles } = await import("../src/scripts/feature-toggles.js");
+  const previousControls = globalThis.canvas.controls;
+  const hidden = [];
+  globalThis.canvas.controls = { pointer: { hidePointer: (userId) => hidden.push(userId) } };
+  users.set(remoteUser.id, remoteUser);
+  userFlags.set(`${remoteUser.id}.${MODULE_ID}.disabled`, ["pointer"]);
+  try {
+    refreshFeatureToggles();
+    assert.deepEqual(hidden, [remoteUser.id]);
+
+    // The pointer of an enabled user stays untouched.
+    hidden.length = 0;
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.disabled`);
+    refreshFeatureToggles();
+    assert.deepEqual(hidden, []);
+  } finally {
+    globalThis.canvas.controls = previousControls;
+    users.delete(remoteUser.id);
+    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.disabled`);
+  }
 });

@@ -6,6 +6,8 @@
 /** @import { LifecycleStatus, ModuleStatus, SettingsView } from "./types.js" */
 
 import { getModuleVersion, MODULE_ID, MODULE_TITLE } from "./constants.js";
+import { setCursorHidden, toggleCursorHidden } from "./cursor-visibility.js";
+import { setFeatureDisabled, toggleFeatureDisabled } from "./feature-toggles.js";
 import { moduleSocket } from "./socket/module-socket.js";
 
 /**
@@ -137,6 +139,69 @@ export class ModuleApi {
    */
   openSettings() {
     return this.open();
+  }
+
+  /**
+   * Hide the cursor and ruler of a user from the other clients. Every user hides their own cursor;
+   * the game master may hide the cursor of any user.
+   * @param {string} [userId] - User whose cursor to hide; the current user by default.
+   * @returns {Promise<boolean>} Whether the cursor is hidden after the call.
+   */
+  hideCursor(userId = game.user?.id) {
+    return setCursorHidden(userId, true);
+  }
+
+  /**
+   * Show the cursor and ruler of a user to the other clients again. Every user shows their own
+   * cursor; the game master may show the cursor of any user.
+   * @param {string} [userId] - User whose cursor to show; the current user by default.
+   * @returns {Promise<boolean>} Whether the cursor is hidden after the call.
+   */
+  showCursor(userId = game.user?.id) {
+    return setCursorHidden(userId, false);
+  }
+
+  /**
+   * Toggle the cursor and ruler visibility of a user. Every user toggles their own cursor; the game
+   * master may toggle the cursor of any user.
+   * @param {string} [userId] - User whose cursor to toggle; the current user by default.
+   * @returns {Promise<boolean>} Whether the cursor is hidden after the call.
+   */
+  toggleCursor(userId = game.user?.id) {
+    return toggleCursorHidden(userId);
+  }
+
+  /**
+   * Disable a feature for a user. Every user disables their own features; the game master may
+   * disable the features of any user.
+   * @param {"pointer" | "ping" | "forcePing"} feature - Feature to disable.
+   * @param {string} [userId] - User whose feature to disable; the current user by default.
+   * @returns {Promise<boolean>} Whether the feature is disabled after the call.
+   */
+  disableFeature(feature, userId = game.user?.id) {
+    return setFeatureDisabled(userId, feature, true);
+  }
+
+  /**
+   * Enable a feature for a user again. Every user enables their own features; the game master may
+   * enable the features of any user.
+   * @param {"pointer" | "ping" | "forcePing"} feature - Feature to enable.
+   * @param {string} [userId] - User whose feature to enable; the current user by default.
+   * @returns {Promise<boolean>} Whether the feature is disabled after the call.
+   */
+  enableFeature(feature, userId = game.user?.id) {
+    return setFeatureDisabled(userId, feature, false);
+  }
+
+  /**
+   * Toggle a feature of a user. Every user toggles their own features; the game master may toggle
+   * the features of any user.
+   * @param {"pointer" | "ping" | "forcePing"} feature - Feature to toggle.
+   * @param {string} [userId] - User whose feature to toggle; the current user by default.
+   * @returns {Promise<boolean>} Whether the feature is disabled after the call.
+   */
+  toggleFeature(feature, userId = game.user?.id) {
+    return toggleFeatureDisabled(userId, feature);
   }
 
   /**

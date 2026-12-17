@@ -55,6 +55,22 @@
         "Name": "Where is my token",
         "Hint": "Adds a \"Where Is My Token\" entry to your own Players list context menu. It opens the scene that holds one of your tokens, asking which one when several scenes match."
       },
+      "HideCursor": {
+        "Name": "Hide cursor",
+        "Hint": "Lets every user hide their own cursor and ruler from the other clients. Each user toggles it from the Players list, the context menu or the keybinding; a ping still shows the cursor while it is drawn. Game master only to change."
+      },
+      "Pointer": {
+        "Name": "Enable pointer",
+        "Hint": "Lets every user show the pointer while its control is held. Each user can disable it for themselves from the Players list, the context menu, the keybinding or the API; the game master can disable it for any user. Game master only to change."
+      },
+      "Ping": {
+        "Name": "Enable ping",
+        "Hint": "Lets every user place pings on the canvas. Each user can disable it for themselves from the Players list, the context menu, the keybinding or the API; the game master can disable it for any user. Game master only to change."
+      },
+      "ForcePing": {
+        "Name": "Enable force ping",
+        "Hint": "Lets the game master place a ping that moves every player's view to it. A game master can disable it for themselves or for another game master from the Players list, the context menu, the keybinding or the API. Game master only to change."
+      },
       "PingPull": {
         "Name": "Move camera on force ping",
         "Hint": "When enabled, a force ping moves your camera to the pinged location. Disable to only show the ping."
@@ -123,7 +139,15 @@
     "ContextMenu": {
       "GoToPlayer": "Go To Player",
       "PullPlayers": "Pull Players to Scene",
-      "WhereIsMyToken": "Where Is My Token"
+      "WhereIsMyToken": "Where Is My Token",
+      "HideCursor": "Hide Cursor",
+      "ShowCursor": "Show Cursor",
+      "DisablePointer": "Disable Pointer",
+      "EnablePointer": "Enable Pointer",
+      "DisablePing": "Disable Ping",
+      "EnablePing": "Enable Ping",
+      "DisableForcePing": "Disable Force Ping",
+      "EnableForcePing": "Enable Force Ping"
     },
     "PullPlayers": {
       "Title": "Pull Players to {scene}",
@@ -136,6 +160,16 @@
       "Scene": "Scene",
       "Submit": "Change Scene",
       "None": "No scene contains a token you own."
+    },
+    "Players": {
+      "HideCursor": "Hide cursor",
+      "ShowCursor": "Show cursor",
+      "DisablePointer": "Disable pointer",
+      "EnablePointer": "Enable pointer",
+      "DisablePing": "Disable ping",
+      "EnablePing": "Enable ping",
+      "DisableForcePing": "Disable force ping",
+      "EnableForcePing": "Enable force ping"
     },
     "Keybindings": {
       "Pointer": {
@@ -153,6 +187,22 @@
       "NoPull": {
         "Name": "Ping without moving the camera",
         "Hint": "Hold while placing a force ping to draw it without moving any player's view. Game master only."
+      },
+      "HideCursor": {
+        "Name": "Hide or show your cursor",
+        "Hint": "Hide your cursor and ruler from the other clients, or show them again. A ping still shows your cursor while it is drawn."
+      },
+      "TogglePointer": {
+        "Name": "Disable or enable your pointer",
+        "Hint": "Disable your pointer for yourself, or enable it again. The game master can also change the pointer of any user from the Players list."
+      },
+      "TogglePing": {
+        "Name": "Disable or enable your ping",
+        "Hint": "Disable your pings for yourself, or enable them again. The game master can also change the ping of any user from the Players list."
+      },
+      "ToggleForcePing": {
+        "Name": "Disable or enable your force ping",
+        "Hint": "Disable your force ping for yourself, or enable it again. Game master only."
       }
     }
   }

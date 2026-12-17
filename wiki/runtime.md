@@ -21,6 +21,9 @@ The runtime is JavaScript ES modules targeting Foundry VTT 14. Foundry loads the
 | `src/scripts/go-to-player.js`                  | Follow the scene and token another user is viewing                                       |
 | `src/scripts/pull-players.js`                  | Open the player chooser for a scene                                                      |
 | `src/scripts/where-is-my-token.js`             | Open the scene that holds one of the user's tokens                                       |
+| `src/scripts/cursor-visibility.js`             | Per-user cursor and ruler hiding, Players list toggle and keybinding                     |
+| `src/scripts/feature-toggles.js`               | Per-user pointer, ping and force ping toggles and Players list buttons                   |
+| `src/scripts/scene-drop.js`                    | Players list drag source and scene drop targets                                          |
 | `src/scripts/handlebars-helpers.js`            | Module-scoped template helper registration during init                                   |
 | `src/scripts/logger.js`                        | Module diagnostics and user-facing error reporting                                       |
 | `src/scripts/motion.js`                        | Read the browser's reduced-motion preference                                             |
@@ -33,7 +36,7 @@ The runtime is JavaScript ES modules targeting Foundry VTT 14. Foundry loads the
 | `src/scripts/applications/module-settings.js`  | `ModuleSettingsApplication`                                                              |
 | `src/scripts/applications/pointer-settings.js` | `PointerSettingsMenu` design studio                                                      |
 | `src/scripts/applications/pull-players.js`     | `PullPlayersApplication` player chooser                                                  |
-| `src/scripts/wrappers.js`                      | Optional libWrapper registrations; empty by default                                      |
+| `src/scripts/wrappers.js`                      | Optional libWrapper registrations for ping pull, cursor visibility and rulers            |
 | `src/scripts/lib/libwrapper-shim.js`           | Attributed, limited libWrapper fallback                                                  |
 | `src/lang/`                                    | Translation JSON rooted under the module id (`pointer`)                                  |
 | `src/templates/`                               | Diagnostics, design studio, designer and player chooser templates                        |
@@ -52,11 +55,11 @@ Release packaging preserves the source version and generates release URLs. The A
 
 ## Initialization and readiness
 
-| Stage   | Work                                                                                                                                                   |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `init`  | Register the settings and the design studio menu, attach `ModuleApi`, register named query handlers, register helpers, pointer hooks and context menus |
-| `setup` | Read persisted settings, configure module logging, and register explicitly configured wrappers                                                         |
-| `ready` | Preload the templates, activate the socket service, expose its runtime alias, install the pointer controls, and resolve readiness                      |
+| Stage   | Work                                                                                                                                                                                                            |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `init`  | Register the settings and the design studio menu, attach `ModuleApi`, register named query handlers, register helpers, pointer hooks, context menus, cursor visibility, feature toggles and scene drag and drop |
+| `setup` | Read persisted settings, configure module logging, and register explicitly configured wrappers                                                                                                                  |
+| `ready` | Preload the templates, activate the socket service, expose its runtime alias, install the pointer controls, and resolve readiness                                                                               |
 
 Foundry does not await promises returned by hook callbacks. The API therefore owns a `whenReady` promise. Add new asynchronous startup work to this sequence before marking the module ready.
 
@@ -70,19 +73,25 @@ await api.openSettings();
 
 Import `MODULE_ID` from the constants module when writing module source. In a browser console, substitute the literal id from your manifest. Integrations initialized before this module should look up the API from their `ready` hook or observe `MODULE_ID + ".ready"`.
 
-| API member       | Contract                                                                  |
-| ---------------- | ------------------------------------------------------------------------- |
-| `id`             | Module id                                                                 |
-| `title`          | Module title                                                              |
-| `version`        | Installed package version, with the literal source constant as fallback   |
-| `ready`          | Whether initialization completed successfully                             |
-| `status`         | `initializing`, `ready`, or `failed`                                      |
-| `error`          | Preserved initialization error, or `null`                                 |
-| `whenReady`      | Promise resolving to the API or rejecting with the initialization failure |
-| `open()`         | Wait for readiness and render the diagnostics application                 |
-| `openSettings()` | Alias for `open()`                                                        |
-| `getStatus()`    | Read-only status snapshot                                                 |
-| `socket`         | Canonical `ModuleSocket` service; present from init, inactive until ready |
+| API member         | Contract                                                                            |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| `id`               | Module id                                                                           |
+| `title`            | Module title                                                                        |
+| `version`          | Installed package version, with the literal source constant as fallback             |
+| `ready`            | Whether initialization completed successfully                                       |
+| `status`           | `initializing`, `ready`, or `failed`                                                |
+| `error`            | Preserved initialization error, or `null`                                           |
+| `whenReady`        | Promise resolving to the API or rejecting with the initialization failure           |
+| `open()`           | Wait for readiness and render the diagnostics application                           |
+| `openSettings()`   | Alias for `open()`                                                                  |
+| `getStatus()`      | Read-only status snapshot                                                           |
+| `hideCursor()`     | Hide the cursor and ruler of a user; the current user by default                    |
+| `showCursor()`     | Show the cursor and ruler of a user again; the current user by default              |
+| `toggleCursor()`   | Toggle the cursor and ruler visibility of a user; the current user by default       |
+| `disableFeature()` | Disable the pointer, ping or force ping of a user; the current user by default      |
+| `enableFeature()`  | Enable the pointer, ping or force ping of a user again; the current user by default |
+| `toggleFeature()`  | Toggle the pointer, ping or force ping of a user; the current user by default       |
+| `socket`           | Canonical `ModuleSocket` service; present from init, inactive until ready           |
 
 `getStatus()` returns `{ id, title, version, ready, status, socketActive, socketProvider }`. The provider is `"foundry"` while the service is active and `null` otherwise.
 
@@ -188,11 +197,49 @@ The force-ping pan uses `canvas.animatePan`; when the browser requests reduced m
 
 `PointerManager` registers `game.socket.on("module.pointer", …)` during `init` and listens for `canvasReady`, `canvasTearDown`, `createUser`, `deleteUser` and `userConnected`. `canvasReady` installs a fresh `PointerContainer` and re-shows the local pointer when the pointer control is still held; `canvasTearDown` destroys the container before Foundry tears the canvas down and, while the pointer is active, sends a stop message so the other clients hide it across a scene or level switch. The container creates the local user's pointer design immediately and the design of every other user on first use, so offline users allocate no textures. `createUser` adds a late user, `deleteUser` destroys that user's design and `userConnected` hides the pointer of a user who disconnected.
 
-The local control state lives in `keybindings.js`. `registerKeybindings` registers the `pointer`, `ping`, `forcePing` and `noPull` actions during `init`, so they appear in Foundry's **Configure Controls** screen; the force-ping and no-pull actions are GM-only. `initializeControls` reads the user flag `pointer.settings`, merges it with the authored defaults from `pointer-defaults.js`, installs mouse listeners only for controls stored as mouse buttons and mirrors the keyboard controls into Foundry's keybindings with `game.keybindings.set`. A stored control is a display string such as `X`, `Shift + X`, `Left Click` or `Shift + Right Click`; `parseControl` converts it to a `KeyboardEvent#code` binding or a mouse button and modifier list. `clientSettingChanged` copies a binding changed in Configure Controls back into the user flag, while an empty binding keeps the stored control. `getKey` and `getModifier` translate keyboard events for the design studio picker.
+The local control state lives in `keybindings.js`. `registerKeybindings` registers the `pointer`, `ping`, `forcePing`, `noPull`, `togglePointer`, `togglePing` and `toggleForcePing` actions during `init`, so they appear in Foundry's **Configure Controls** screen; the force-ping, no-pull and toggle-force-ping actions are GM-only, and the three toggle actions start unbound. The pointer, ping and force ping controls check `isFeatureEnabled` before they act, so a feature disabled for the user or by its world setting ignores its control. `initializeControls` reads the user flag `pointer.settings`, merges it with the authored defaults from `pointer-defaults.js`, installs mouse listeners only for controls stored as mouse buttons and mirrors the keyboard controls into Foundry's keybindings with `game.keybindings.set`. A stored control is a display string such as `X`, `Shift + X`, `Left Click` or `Shift + Right Click`; `parseControl` converts it to a `KeyboardEvent#code` binding or a mouse button and modifier list. `clientSettingChanged` copies a binding changed in Configure Controls back into the user flag, while an empty binding keeps the stored control. `getKey` and `getModifier` translate keyboard events for the design studio picker.
 
 The `noPull` action (**Ping without moving the camera**, `N` by default) is a hold keybinding that is not part of the stored controls. While it is held, `placePing` sends the force ping with `pull: false`, so that single ping is drawn on every client without moving a view; releasing the key restores the pull, and a window blur clears the held state. It complements the persistent `pointer.pingPull` client setting, which is read by the `ControlsLayer#handlePing` wrapper instead.
 
 This channel is separate from `ModuleSocket`. It has no authorization layer of its own and carries only positional data for active users; do not send commands or secrets through it. The module socket namespace in the manifest is enabled because the channel is part of the module's design.
+
+## Cursor visibility and scene drag and drop
+
+`cursor-visibility.js` lets every user hide their own cursor and ruler from the other clients. The state is the user flag `pointer.hidden` (`FLAGS.hidden`), read through `isCursorHidden(user)`; the world setting `pointer.hideCursor` (**Hide cursor**, enabled by default) gates the whole feature, so with the setting off `isCursorHidden` is always false and the module stops stripping cursors and rulers from the next activity messages. `canToggleCursor(userId)` allows the user themselves and the game master for any user; `setCursorHidden(userId, hidden)` writes the flag and `toggleCursorHidden(userId)` flips it. `ModuleApi` exposes the same operations as `hideCursor`, `showCursor` and `toggleCursor`, documented in the [API guide](api/api.md#cursor-visibility).
+
+The feature is wired through four wrappers and two hooks:
+
+| Integration                 | Effect                                                                                                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `User#broadcastActivity`    | Drops `cursor` and a drawn `ruler` from the broadcast of a hidden user, keeping pings, targets, scene and level; a ruler clear stays so a ruler drawn before hiding is removed |
+| `Cursor#refreshVisibility`  | Keeps the cursor of a hidden user invisible, unless its ping is being drawn                                                                                                    |
+| `ControlsLayer#updateRuler` | Clears the ruler of a hidden user instead of drawing the measurement it broadcast                                                                                              |
+| `ControlsLayer#handlePing`  | Shows the cursor of a hidden remote sender at the ping, remembers the ping in `beginCursorPing` and hides the cursor again with `hideUserCursor` once the ping is drawn        |
+| `updateUser`                | Clears the cursor with `getCursorForUser(user.id).visible = false` and the ruler with `updateRuler(user, null)` when the flag changes, then refreshes the Players list toggle  |
+| `renderPlayers`             | Adds the cursor toggle button (`.pointer-cursor-toggle`) to the entries the current user may change and marks the draggable entries                                            |
+
+`registerCursorVisibility` registers the `hideCursor` keybinding action (**Hide or show your cursor**, `Alt + C` by default) and the `updateUser` hook; the broadcast filter and the canvas wrappers are declared in `wrappers.js`. The Players list toggle is a `<button>` with `aria-pressed`, an `aria-label` and the eye icon, and it reads its state from the user flag, so a change made by another client or by the API updates it on the next render or flag change. The Players list context menu offers **Hide Cursor** and **Show Cursor** with the same permission rule.
+
+`scene-drop.js` makes a Players list entry a drag source and the scene navigation and scene directory entries drop targets. `decoratePlayerDrag` sets `draggable` on the entries `canDragUser(userId)` accepts: online users for the game master, and the user's own entry for a player. A drag start writes the user id under the module data type `application/x-pointer-user`, so a native scene drag, which uses another type, is left untouched. The scene containers are wired once with capture listeners for `dragenter`, `dragover`, `dragleave` and `drop`; they call `stopPropagation` and `preventDefault` only for the module data type, so Foundry's own scene reorder and directory drop handlers never see a dragged player. The scene entry under the pointer receives the `pointer-drop-target` class while the drag is over it. On drop, `dropPlayerOnScene(userId, sceneId, levelId)` refuses an unknown scene and a scene the user cannot see, then calls `scene.pullUsers([userId], { level })` for the game master, or `scene.view({ level })` for a player dropping their own entry on another scene. The level comes from `data-level-id` when the scene navigation entry exposes it.
+
+Both features are registered during `init` by `registerCursorVisibility` and `registerSceneDrop`. The `renderPlayers`, `renderSceneNavigation` and `renderSceneDirectory` hooks resolve their element through `renderElement(application, rendered)`, which prefers `application.element` and falls back to a rendered element passed as the second argument, covering the ApplicationV2 and classic hook signatures.
+
+## Feature toggles
+
+`feature-toggles.js` lets every user disable the `pointer`, `ping` and `forcePing` features for themselves, and the game master for any user. The state is the user flag `pointer.disabled` (`FLAGS.disabled`), an array of the disabled feature ids, read through `isFeatureDisabled(user, feature)` and `isFeatureEnabled(feature, user)`. Each feature id is also the key of its world setting, `pointer.pointer`, `pointer.ping` and `pointer.forcePing` (**Enable pointer**, **Enable ping**, **Enable force ping**, all enabled by default); `isFeatureSettingEnabled(feature)` reads that setting, so with the setting off the feature is unavailable to everyone and its toggles disappear. `canToggleFeature(userId, feature)` allows the user themselves and the game master for any user, and only a game master entry exposes the force ping. `setFeatureDisabled(userId, feature, disabled)` writes the flag and `toggleFeatureDisabled(userId, feature)` flips it. `ModuleApi` exposes the same operations as `disableFeature`, `enableFeature` and `toggleFeature`, documented in the [API guide](api/api.md#feature-toggles).
+
+The feature is wired through these integration points:
+
+| Integration          | Effect                                                                                                                                                                                                                                                         |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pointer-manager.js` | Refuses `start` and `_mouseMove` when the pointer feature is disabled, hides the pointer of a disabled sender in `_socketHandler`, refuses `ping` when the ping or force ping feature is disabled, and stops the local pointer on the `updateUser` flag change |
+| `keybindings.js`     | Guards the pointer, ping and force ping controls and the mouse controls with `isFeatureEnabled`, and registers the `togglePointer`, `togglePing` and `toggleForcePing` actions                                                                                 |
+| `wrappers.js`        | Drops a module ping of a sender whose ping feature is disabled in `ControlsLayer#handlePing`, and clears the `pull` of a force ping whose sender disabled the force ping feature                                                                               |
+| `settings.js`        | Registers the three world settings with `refreshFeatureToggles` as `onChange`                                                                                                                                                                                  |
+| `updateUser`         | Refreshes the Players list buttons and hides the pointers of the users whose pointer feature is disabled when the flag changes                                                                                                                                 |
+| `renderPlayers`      | Adds the feature toggle buttons (`.pointer-feature-toggle`) through `decorateFeatureToggles`, called beside the cursor toggle and the drag source                                                                                                              |
+
+`registerFeatureToggles` registers the `updateUser` hook during `init`; the toggle keybindings are registered by `registerKeybindings` and start unbound. The Players list button is a `<button>` with `data-feature`, `aria-pressed`, an `aria-label` and the feature icon, and it reads its state from the user flag, so a change made by another client or by the API updates it on the next render or flag change. The Players list context menu offers **Disable**/**Enable** entries for each feature with the same permission rule.
 
 ## Design studio and controls
 
@@ -214,16 +261,24 @@ Write Handlebars subexpressions inside HTML attributes with single-quoted string
 
 ## Context menu tools
 
-`context-menus.js` registers three entries during init. Foundry 14 builds the Players list menu entries once per application and calls the hook with the application and the mutable entry list, so the module pushes its entries once and reads the world setting inside `visible` instead of when the hook runs. Toggling **Go to player**, **Pull players to scene** or **Where is my token** therefore hides or shows the entry the next time the menu opens, without a reload.
+`context-menus.js` registers eleven entries during init. Foundry 14 builds the Players list menu entries once per application and calls the hook with the application and the mutable entry list, so the module pushes its entries once and reads the world setting inside `visible` instead of when the hook runs. Toggling **Go to player**, **Pull players to scene**, **Where is my token**, **Hide cursor**, **Enable pointer**, **Enable ping** or **Enable force ping** therefore hides or shows the entries the next time the menu opens, without a reload.
 
-| Hook                     | Fired by                                          | Entry                                | Target data              | Audience    |
-| ------------------------ | ------------------------------------------------- | ------------------------------------ | ------------------------ | ----------- |
-| `getUserContextOptions`  | Players list, selector `.player`                  | `pointer.ContextMenu.GoToPlayer`     | `target.dataset.userId`  | Game Master |
-| `getUserContextOptions`  | Players list, own `.player` entry                 | `pointer.ContextMenu.WhereIsMyToken` | `target.dataset.userId`  | Every user  |
-| `getSceneContextOptions` | Scene navigation, selector `.scene`               | `pointer.ContextMenu.PullPlayers`    | `target.dataset.sceneId` | Game Master |
-| `getSceneContextOptions` | Scene directory, `.directory-item[data-entry-id]` | `pointer.ContextMenu.PullPlayers`    | `target.dataset.entryId` | Game Master |
+| Hook                     | Fired by                                          | Entry                                  | Target data              | Audience                                                 |
+| ------------------------ | ------------------------------------------------- | -------------------------------------- | ------------------------ | -------------------------------------------------------- |
+| `getUserContextOptions`  | Players list, selector `.player`                  | `pointer.ContextMenu.GoToPlayer`       | `target.dataset.userId`  | Game Master                                              |
+| `getUserContextOptions`  | Players list, own `.player` entry                 | `pointer.ContextMenu.WhereIsMyToken`   | `target.dataset.userId`  | Every user                                               |
+| `getUserContextOptions`  | Players list, `.player` entry                     | `pointer.ContextMenu.HideCursor`       | `target.dataset.userId`  | Every user for their own entry; Game Master for any user |
+| `getUserContextOptions`  | Players list, `.player` entry                     | `pointer.ContextMenu.ShowCursor`       | `target.dataset.userId`  | Every user for their own entry; Game Master for any user |
+| `getUserContextOptions`  | Players list, `.player` entry                     | `pointer.ContextMenu.DisablePointer`   | `target.dataset.userId`  | Every user for their own entry; Game Master for any user |
+| `getUserContextOptions`  | Players list, `.player` entry                     | `pointer.ContextMenu.EnablePointer`    | `target.dataset.userId`  | Every user for their own entry; Game Master for any user |
+| `getUserContextOptions`  | Players list, `.player` entry                     | `pointer.ContextMenu.DisablePing`      | `target.dataset.userId`  | Every user for their own entry; Game Master for any user |
+| `getUserContextOptions`  | Players list, `.player` entry                     | `pointer.ContextMenu.EnablePing`       | `target.dataset.userId`  | Every user for their own entry; Game Master for any user |
+| `getUserContextOptions`  | Players list, game master `.player` entry         | `pointer.ContextMenu.DisableForcePing` | `target.dataset.userId`  | Game Master for a game master entry                      |
+| `getUserContextOptions`  | Players list, game master `.player` entry         | `pointer.ContextMenu.EnableForcePing`  | `target.dataset.userId`  | Game Master for a game master entry                      |
+| `getSceneContextOptions` | Scene navigation, selector `.scene`               | `pointer.ContextMenu.PullPlayers`      | `target.dataset.sceneId` | Game Master                                              |
+| `getSceneContextOptions` | Scene directory, `.directory-item[data-entry-id]` | `pointer.ContextMenu.PullPlayers`      | `target.dataset.entryId` | Game Master                                              |
 
-Entries use the Foundry 14 shape `{ label, icon, visible(target), onClick(event, target) }`; `label` is localized by the context menu, `visible` receives the HTML element and `onClick` receives the pointer event and that element. The two game master entries require the Game Master role; **Where Is My Token** appears only on the user's own entry, because it always searches the current user's tokens. The pre-14 hooks `getSceneNavigationContext` and `getSceneDirectoryEntryContext` no longer exist in Foundry 14.
+Entries use the Foundry 14 shape `{ label, icon, visible(target), onClick(event, target) }`; `label` is localized by the context menu, `visible` receives the HTML element and `onClick` receives the pointer event and that element. The two game master entries require the Game Master role; **Where Is My Token** appears only on the user's own entry, because it always searches the current user's tokens. **Hide Cursor** appears while the cursor of that entry is visible and **Show Cursor** while it is hidden, both only when the world setting **Hide cursor** is enabled and `canToggleCursor` accepts the user. **Disable Pointer** appears while the pointer feature is enabled for that entry and **Enable Pointer** while it is disabled, both only when the world setting **Enable pointer** is enabled and `canToggleFeature` accepts the user; the ping and force ping pairs follow the same rule, and a force ping entry appears only on a game master entry. The pre-14 hooks `getSceneNavigationContext` and `getSceneDirectoryEntryContext` no longer exist in Foundry 14.
 
 `whereIsMyToken()` collects the scenes whose tokens give the current user the `OWNER` permission through `token.testUserPermission`. It opens the only match directly, reports that no scene contains an owned token when the list is empty, and otherwise asks with `foundry.applications.api.DialogV2.input` before calling `scene.view()` on the chosen scene.
 
@@ -255,7 +310,14 @@ The design studio passes its partial path as the `designerTemplate` context valu
 
 ## Optional libWrapper integration
 
-The module registers one wrapper: `foundry.canvas.layers.ControlsLayer.prototype.handlePing` clears the `pull` flag of this module's pings when the client disabled **Move camera on force ping**, and pans instantly when the browser requests reduced motion, then draws the ping without Foundry's own pan. A ping of another scene, or one that arrives before the canvas is ready, is passed through untouched, so the module's own pan path follows the same guard as Foundry and never moves a view for a ping the client does not display. Add further definitions in `src/scripts/wrappers.js` only when a feature needs them, and prefer public hooks or extension points when they fit.
+The module registers four wrappers in `src/scripts/wrappers.js`:
+
+- `foundry.canvas.layers.ControlsLayer.prototype.handlePing` drops a module ping whose sender disabled the ping feature, clears the `pull` flag of this module's pings when the client disabled **Move camera on force ping** or the sender disabled the force ping feature, and pans instantly when the browser requests reduced motion, then draws the ping without Foundry's own pan. A ping of another scene, or one that arrives before the canvas is ready, is passed through untouched, so the module's own pan path follows the same guard as Foundry and never moves a view for a ping the client does not display. The same wrapper shows the cursor of a hidden remote sender at the ping and hides it again once the ping is drawn.
+- `foundry.documents.User.prototype.broadcastActivity` strips the cursor and a drawn ruler from the broadcast of a hidden user, keeping pings, targets, scene and level data and a ruler clear.
+- `foundry.canvas.containers.Cursor.prototype.refreshVisibility` keeps the cursor of a hidden user invisible, unless its ping is being drawn.
+- `foundry.canvas.layers.ControlsLayer.prototype.updateRuler` clears the ruler of a hidden user instead of drawing the measurement it broadcast.
+
+Add further definitions in `src/scripts/wrappers.js` only when a feature needs them, and prefer public hooks or extension points when they fit.
 
 The adapter selects `globalThis.libWrapper` when available. Its attributed fallback supports basic methods and getters/setters through explicit property paths, preserving the wrapped context and result. It does not promise complete libWrapper priorities, conflict handling, or unregistration. Features needing the full library should declare that dependency.
 
@@ -279,6 +341,9 @@ Use a licensed Foundry installation and a disposable world. Record the exact Fou
 8. Change the controls in the design studio, confirm the old listeners stop working, and use the GM action to apply the GM's settings to every user.
 9. Change the scene and confirm the pointer and ping containers are recreated without console errors.
 10. As GM, right-click a player in the Players list and use **Go To Player**; confirm the entry is missing for a player client. Right-click a scene in the navigation and in the scene directory and confirm **Pull Players to Scene** opens the chooser and pulls the selected players. Right-click your own Players list entry and confirm **Where Is My Token** opens the scene holding one of your tokens, and that it is missing on another user's entry. Disable the three world settings and confirm the entries disappear without a reload.
-11. Rename a test copy through the three identity files, rebuild, and verify translated keys, style scoping, template paths, API identity, and query names. Test translation/style changes in watch and hot mode.
+11. Hide your cursor with the Players list button, the **Hide Cursor** context menu entry and the **Hide or show your cursor** keybinding (`Alt + C`), and confirm the other client stops drawing your cursor and ruler while a ping still shows your cursor at the ping. As GM, hide the cursor of the player client from its Players list entry and confirm the same, then show it again. Disable the **Hide cursor** world setting and confirm the toggle and the context menu entries disappear without a reload.
+12. Drag a player from the Players list onto a scene in the scene navigation and in the scene directory. As GM, confirm the player is pulled to that scene; as a player, confirm dropping your own entry switches your view to the scene. Confirm dragging a scene entry still reorders the scenes.
+13. Disable your pointer, ping and force ping with the Players list buttons, the context menu entries and the keybindings, and confirm the other client stops drawing your pointer, drops your pings and draws your force pings without moving its view. As GM, disable the pointer of the player client from its Players list entry and confirm the same, then enable it again. Disable the **Enable pointer**, **Enable ping** and **Enable force ping** world settings and confirm the toggles and the context menu entries disappear without a reload.
+14. Rename a test copy through the three identity files, rebuild, and verify translated keys, style scoping, template paths, API identity, and query names. Test translation/style changes in watch and hot mode.
 
 Controlled Node tests do not establish real Foundry socket delivery, caller context, rendering, browser timeouts, multiplayer behavior, or runtime alias compatibility. Complete those checks on the installed package.

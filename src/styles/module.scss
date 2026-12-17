@@ -376,3 +376,34 @@
         }
     }
 }
+
+// Players list toggles and scene drag and drop target, outside the module root.
+.pointer-cursor-toggle,
+.pointer-feature-toggle {
+    flex: 0 0 auto;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text-dark-secondary, #666);
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        color: var(--color-text-dark-primary, #191813);
+    }
+
+    &.active {
+        color: var(--color-text-hyperlink, #ff6400);
+    }
+}
+
+.pointer-dragging {
+    opacity: 0.6;
+}
+
+.pointer-drop-target {
+    outline: 2px solid var(--color-text-hyperlink, #ff6400);
+    outline-offset: -2px;
+}
