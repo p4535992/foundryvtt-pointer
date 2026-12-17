@@ -55,6 +55,10 @@
         "Name": "Wo ist mein Token",
         "Hint": "Fügt deinem eigenen Eintrag in der Spielerliste den Menüpunkt \"Wo ist mein Token\" hinzu. Er öffnet die Szene mit einem deiner Token und fragt nach, wenn mehrere Szenen passen."
       },
+      "HideCursor": {
+        "Name": "Cursor ausblenden",
+        "Hint": "Erlaubt jedem Benutzer, den eigenen Cursor und das eigene Lineal vor den anderen Clients zu verbergen. Jeder Benutzer schaltet dies über die Spielerliste, das Kontextmenü oder die Tastenkombination um; ein Ping zeigt den Cursor weiterhin, solange er gezeichnet wird. Nur für die Spielleitung."
+      },
       "PingPull": {
         "Name": "Kamera beim Force-Ping bewegen",
         "Hint": "Wenn aktiviert, bewegt ein Force-Ping deine Kamera zum markierten Ort. Deaktiviere die Option, um nur den Ping anzuzeigen."
@@ -123,7 +127,9 @@
     "ContextMenu": {
       "GoToPlayer": "Zum Spieler gehen",
       "PullPlayers": "Spieler in die Szene ziehen",
-      "WhereIsMyToken": "Wo ist mein Token"
+      "WhereIsMyToken": "Wo ist mein Token",
+      "HideCursor": "Cursor ausblenden",
+      "ShowCursor": "Cursor anzeigen"
     },
     "PullPlayers": {
       "Title": "Spieler nach {scene} ziehen",
@@ -136,6 +142,10 @@
       "Scene": "Szene",
       "Submit": "Szene wechseln",
       "None": "Keine Szene enthält ein Token, das dir gehört."
+    },
+    "Players": {
+      "HideCursor": "Cursor ausblenden",
+      "ShowCursor": "Cursor anzeigen"
     },
     "Keybindings": {
       "Pointer": {
@@ -153,6 +163,10 @@
       "NoPull": {
         "Name": "Ping ohne Kamerabewegung",
         "Hint": "Beim Setzen eines Pings mit Sichtfeldbewegung gedrückt halten, um ihn ohne Bewegung des Sichtfelds zu zeichnen. Nur für die Spielleitung."
+      },
+      "HideCursor": {
+        "Name": "Cursor aus- oder einblenden",
+        "Hint": "Blendet deinen Cursor und dein Lineal vor den anderen Clients aus oder wieder ein. Ein Ping zeigt deinen Cursor weiterhin, solange er gezeichnet wird."
       }
     }
   }

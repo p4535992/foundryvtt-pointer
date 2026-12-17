@@ -55,6 +55,10 @@
         "Name": "¿Dónde está mi token?",
         "Hint": "Añade la entrada \"¿Dónde está mi token?\" a tu propia entrada de la lista de jugadores. Abre la escena que contiene uno de tus tokens y pregunta cuál cuando varias escenas coinciden."
       },
+      "HideCursor": {
+        "Name": "Ocultar cursor",
+        "Hint": "Permite a cada usuario ocultar su propio cursor y su regla a los demás clientes. Cada usuario lo activa desde la lista de jugadores, el menú contextual o la tecla de acceso rápido; una notificación sigue mostrando el cursor mientras se dibuja. Solo para el director de juego."
+      },
       "PingPull": {
         "Name": "Mover la cámara con el force ping",
         "Hint": "Si está activado, un force ping mueve tu cámara al lugar señalado. Desactívalo para mostrar solo el ping."
@@ -123,7 +127,9 @@
     "ContextMenu": {
       "GoToPlayer": "Ir al jugador",
       "PullPlayers": "Traer jugadores a la escena",
-      "WhereIsMyToken": "¿Dónde está mi token?"
+      "WhereIsMyToken": "¿Dónde está mi token?",
+      "HideCursor": "Ocultar cursor",
+      "ShowCursor": "Mostrar cursor"
     },
     "PullPlayers": {
       "Title": "Traer jugadores a {scene}",
@@ -136,6 +142,10 @@
       "Scene": "Escena",
       "Submit": "Cambiar de escena",
       "None": "Ninguna escena contiene un token tuyo."
+    },
+    "Players": {
+      "HideCursor": "Ocultar cursor",
+      "ShowCursor": "Mostrar cursor"
     },
     "Keybindings": {
       "Pointer": {
@@ -153,6 +163,10 @@
       "NoPull": {
         "Name": "Notificar sin mover la cámara",
         "Hint": "Mantén pulsado mientras colocas una notificación forzada para dibujarla sin mover la vista de ningún jugador. Solo para el director de juego."
+      },
+      "HideCursor": {
+        "Name": "Ocultar o mostrar tu cursor",
+        "Hint": "Oculta tu cursor y tu regla a los demás clientes, o vuelve a mostrarlos. Una notificación sigue mostrando tu cursor mientras se dibuja."
       }
     }
   }

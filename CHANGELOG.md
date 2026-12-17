@@ -4,6 +4,11 @@ Notable changes to this module are recorded here. Entries are curated by maintai
 
 ## [Unreleased]
 
+### Added
+
+- Every user can hide their own cursor and ruler from the other clients: the world setting **Hide cursor** (enabled by default) enables the toggle button on the Players list entries, the **Hide Cursor** and **Show Cursor** Players list context menu entries, the **Hide or show your cursor** keybinding (`Alt + C` by default) and the `hideCursor`, `showCursor` and `toggleCursor` API methods. The game master can hide the cursor of any user, and a ping still shows the cursor while it is drawn.
+- A player dragged from the Players list onto a scene in the scene navigation or the scene directory: the game master pulls that player to the scene, and a player switches their own view to it.
+
 ## [14.1.0] - 2026-12-16
 
 ### Changed

@@ -55,6 +55,10 @@
         "Name": "Where is my token",
         "Hint": "Adds a \"Where Is My Token\" entry to your own Players list context menu. It opens the scene that holds one of your tokens, asking which one when several scenes match."
       },
+      "HideCursor": {
+        "Name": "Hide cursor",
+        "Hint": "Lets every user hide their own cursor and ruler from the other clients. Each user toggles it from the Players list, the context menu or the keybinding; a ping still shows the cursor while it is drawn. Game master only to change."
+      },
       "PingPull": {
         "Name": "Move camera on force ping",
         "Hint": "When enabled, a force ping moves your camera to the pinged location. Disable to only show the ping."
@@ -123,7 +127,9 @@
     "ContextMenu": {
       "GoToPlayer": "Go To Player",
       "PullPlayers": "Pull Players to Scene",
-      "WhereIsMyToken": "Where Is My Token"
+      "WhereIsMyToken": "Where Is My Token",
+      "HideCursor": "Hide Cursor",
+      "ShowCursor": "Show Cursor"
     },
     "PullPlayers": {
       "Title": "Pull Players to {scene}",
@@ -136,6 +142,10 @@
       "Scene": "Scene",
       "Submit": "Change Scene",
       "None": "No scene contains a token you own."
+    },
+    "Players": {
+      "HideCursor": "Hide cursor",
+      "ShowCursor": "Show cursor"
     },
     "Keybindings": {
       "Pointer": {
@@ -153,6 +163,10 @@
       "NoPull": {
         "Name": "Ping without moving the camera",
         "Hint": "Hold while placing a force ping to draw it without moving any player's view. Game master only."
+      },
+      "HideCursor": {
+        "Name": "Hide or show your cursor",
+        "Hint": "Hide your cursor and ruler from the other clients, or show them again. A ping still shows your cursor while it is drawn."
       }
     }
   }

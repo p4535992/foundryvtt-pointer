@@ -8,7 +8,7 @@ The validation gates for the current source are:
 
 - ESLint for JavaScript and a source-contract check for JSON, the three identity files, literal constants, version equality, and the translation layout.
 - Prettier formatting checks using the repository's configuration.
-- Behavioral tests with the built-in Node test runner for the module lifecycle, settings registration, API readiness, query registration, context menu hooks, the realtime pointer transport (scene and level filtering, the Show Cursor permission, volatile channel), the keybinding registration and flag synchronization, the canvas ping dispatch and ping style, the per-user container lifecycle, the design ping duration and the "Where is my token" chooser.
+- Behavioral tests with the built-in Node test runner for the module lifecycle, settings registration, API readiness, query registration, context menu hooks, the realtime pointer transport (scene and level filtering, the Show Cursor permission, volatile channel), the keybinding registration and flag synchronization, the canvas ping dispatch and ping style, the per-user container lifecycle, the design ping duration, the "Where is my token" chooser, the per-user cursor and ruler hiding (broadcast filtering, ping exception, Players list toggle, keybinding, clear on hide) and the scene drag and drop (game master pull, player view switch, native drag passthrough, draggable decoration).
 - A production Vite build and distribution validation, including structural language namespaces, injected Sass identity, and reusable settings resources.
 - An isolated release build, exact-tag manifest validation, ZIP layout and checksum checks, and byte-for-byte comparison of both manifest copies.
 
@@ -142,6 +142,24 @@ Two issues of this module's tracker describe ping behavior that the core ping mi
 
 - **Issue 16, "Option to make the camera stop moving"**: reports that a normal ping moved every connected camera, as a force ping does. The former socket handler called `canvas.animatePan` for every incoming ping regardless of its `force` flag. Pings now go through Foundry's `canvas.ping`, where only the force ping sends `pull: true`, so a normal ping never moves a view. The requested option is the client setting **Move camera on force ping** (`pointer.pingPull`): when disabled, the `ControlsLayer#handlePing` wrapper clears `pull` on the module's pings, so the ping is shown without moving the camera. The unit test "a force ping keeps the camera still when the client disabled the pull" covers the wrapper. For a single request, the GM-only **Ping without moving the camera** keybinding (`N` by default) sends the force ping with `pull: false` while it is held; the unit test "holding the no-pull keybinding keeps the camera still for that force ping only" covers it.
 - **Issue 10, "[BUG] Version 14.0.0 trouble in The Forge"**: reported that The Forge offered a `14.0.0` version that this repository had not released. The repository now publishes a real `14.0.0` release of its own (tag `14.0.0`, commit `72186c3`, released 2026-05-01, marked latest), whose manifest asset declares version `14.0.0` with `download` pointing at `releases/download/14.0.0/module.zip`. The Forge package listing itself was not contacted; whether its bazaar entry reads this repository's manifest is outside this check.
+
+### Cursor visibility and scene drag and drop
+
+These two features were added after the recorded runs above and have no Foundry runtime run yet. `npm run check` passes with 41 Node tests, eleven of them in `tests/runtime.test.js` for these features:
+
+- "a hidden user hides its cursor and ruler from the other clients" covers the `pointer.hidden` flag round trip through `setCursorHidden`.
+- "a hidden user broadcasts no cursor or ruler but keeps its pings" covers the `User#broadcastActivity` wrapper: `cursor` and a drawn `ruler` are stripped, a ruler clear and the cursor of a ping are kept.
+- "the incoming cursor and ruler of a hidden user stay hidden" covers `Cursor#refreshVisibility`, which hides the cursor unless its ping is drawn, and `ControlsLayer#updateRuler`, which clears the ruler.
+- "a ping shows the cursor of a hidden sender while it is drawn" covers the `handlePing` wrapper, which shows the cursor with the ping exception and hides it again once the ping is drawn.
+- "the Players list toggle hides the cursor of its user" covers the toggle button state, its accessible label and the flag write.
+- "the hide cursor keybinding toggles the user flag" covers the `hideCursor` action.
+- "hiding a cursor clears the cursor and the ruler already drawn" covers the `updateUser` hook and the effect of disabling the world setting.
+- "dragging a player onto a scene pulls that player for the game master" covers the capture listeners, the drop target highlight and `scene.pullUsers` with the level.
+- "a native scene drag is left to Foundry" covers a drag of another data type, which is not intercepted.
+- "a player switches scenes only by dropping their own Players list entry" covers `scene.view` for the own entry and the refusal of the viewed scene, of an invisible scene and of another user.
+- "the Players list entries the current user may move are draggable" covers the `draggable` decoration, the `application/x-pointer-user` payload and the dragging class.
+
+Not yet covered by a recorded Foundry run: the `renderPlayers`, `renderSceneNavigation` and `renderSceneDirectory` hooks on Foundry 14 (the tests call them with an application-like payload), the hiding of a cursor and ruler between two real clients, the ping exception on the receiving client, the Players list toggle and the drag and drop in a browser. An already-hidden cursor is restored by the next activity message of the user, not immediately when the user shows it again or the world setting is disabled.
 
 Before setting `compatibility.verified` for a release of this layout, complete the remaining [runtime smoke tests](runtime.md#runtime-smoke-test) on the target build and record the exact build, the system and version, and the client roles used.
 

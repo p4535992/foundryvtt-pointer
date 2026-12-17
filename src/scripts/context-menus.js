@@ -4,10 +4,11 @@
  */
 
 import { translationKey } from "./constants.js";
+import { canToggleCursor, isCursorHidden, setCursorHidden } from "./cursor-visibility.js";
 import { goToPlayer } from "./go-to-player.js";
 import { logger, reportError } from "./logger.js";
 import { openPullPlayers } from "./pull-players.js";
-import { isGoToPlayerEnabled, isPullPlayersEnabled, isWhereIsMyTokenEnabled } from "./settings.js";
+import { isGoToPlayerEnabled, isHideCursorEnabled, isPullPlayersEnabled, isWhereIsMyTokenEnabled } from "./settings.js";
 import { whereIsMyToken } from "./where-is-my-token.js";
 
 /**
@@ -20,7 +21,18 @@ function sceneIdFrom(target) {
 }
 
 /**
- * Add the "Go To Player" and "Where Is My Token" entries to the Players list context menu.
+ * Whether the cursor visibility entries apply to a Players list entry.
+ * Every user hides their own cursor; the game master may hide the cursor of any user.
+ * @param {HTMLElement} target - Entry the context menu was opened for.
+ * @returns {boolean}
+ */
+function canToggleCursorEntry(target) {
+  const userId = target.dataset.userId;
+  return isHideCursorEnabled() && canToggleCursor(userId) && Boolean(game.users?.get?.(userId));
+}
+
+/**
+ * Add the "Go To Player", "Where Is My Token" and cursor visibility entries to the Players list context menu.
  * @param {unknown} _application - Application that owns the context menu.
  * @param {object[]} options - Mutable context menu entries.
  * @returns {void}
@@ -42,6 +54,22 @@ function addPlayerOptions(_application, options) {
     visible: (target) => isWhereIsMyTokenEnabled() && target.dataset.userId === game.user.id,
     onClick: () => {
       whereIsMyToken().catch((error) => reportError("Where is my token", error));
+    },
+  });
+  options.push({
+    label: translationKey("ContextMenu.HideCursor"),
+    icon: "fa-solid fa-eye-slash",
+    visible: (target) => canToggleCursorEntry(target) && !isCursorHidden(game.users?.get?.(target.dataset.userId)),
+    onClick: (_event, target) => {
+      setCursorHidden(target.dataset.userId, true).catch((error) => reportError("Toggle cursor", error));
+    },
+  });
+  options.push({
+    label: translationKey("ContextMenu.ShowCursor"),
+    icon: "fa-solid fa-eye",
+    visible: (target) => canToggleCursorEntry(target) && isCursorHidden(game.users?.get?.(target.dataset.userId)),
+    onClick: (_event, target) => {
+      setCursorHidden(target.dataset.userId, false).catch((error) => reportError("Toggle cursor", error));
     },
   });
 }

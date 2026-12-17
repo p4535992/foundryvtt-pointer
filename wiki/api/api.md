@@ -67,6 +67,36 @@ The pointer, ping and control state does not travel through these queries. It us
 
 See the [runtime guide](../runtime.md) for action registration and authorization, and the [socketlib migration guide](../socketlib-migration.md) for the optional `api.socket.compat` interface.
 
+## Cursor visibility
+
+Every user can hide their own cursor and ruler from the other clients, except while their ping is drawn. The visibility is stored as the `hidden` flag of the module on the user document (`user.getFlag("pointer", "hidden")`), so every client applies the same state.
+
+| Method                  | Result                                                      | Who may call it                                    |
+| ----------------------- | ----------------------------------------------------------- | -------------------------------------------------- |
+| `hideCursor(userId?)`   | Promise resolving to `true` once the cursor is hidden       | The user themselves, or a game master for any user |
+| `showCursor(userId?)`   | Promise resolving to `false` once the cursor is shown again | The user themselves, or a game master for any user |
+| `toggleCursor(userId?)` | Promise resolving to the hidden state after the toggle      | The user themselves, or a game master for any user |
+
+`userId` defaults to the current user. The methods resolve to the hidden state after the call, and return `false` without writing anything when the world setting **Hide cursor** (`pointer.hideCursor`) is disabled, the caller may not change that user, or the user does not exist.
+
+```js
+const api = game.modules.get("pointer").api;
+await api.whenReady;
+
+// Hide your own cursor and ruler from the other clients.
+await api.hideCursor();
+
+// As game master, hide and then show the cursor of another user.
+await api.hideCursor("playerUserId");
+await api.showCursor("playerUserId");
+
+// Toggle your own cursor; the result is the hidden state afterwards.
+const hidden = await api.toggleCursor();
+console.log(hidden);
+```
+
+The same state is toggled by the Players list button, the **Hide Cursor** and **Show Cursor** Players list context menu entries, and the **Hide or show your cursor** keybinding (`Alt + C` by default). A ping placed by a hidden user shows its cursor at the ping position while the ping is drawn and hides it again afterwards. The module strips the cursor and ruler from the activity broadcast of a hidden user and clears the cursor and ruler already drawn on the other clients; see the [runtime guide](../runtime.md#cursor-visibility-and-scene-drag-and-drop) for the wrappers.
+
 ## Settings application
 
 `api.openSettings()` renders the module's diagnostics window. The design studio is a separate Foundry settings menu entry, registered as **Configure Settings → PnP - Pointer and Pings! → Settings and Design Studio**. It is not part of the public API.

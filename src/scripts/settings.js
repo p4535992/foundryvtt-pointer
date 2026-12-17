@@ -5,7 +5,7 @@
 
 import { PointerSettingsMenu } from "./applications/pointer-settings.js";
 import { MODULE_ID, translationKey } from "./constants.js";
-import { configureLogging } from "./logger.js";
+import { configureLogging, logger } from "./logger.js";
 import { DEFAULT_COLLECTION } from "./pointer-defaults.js";
 import { registerResetMenu } from "./settings-reset.js";
 
@@ -17,6 +17,7 @@ export const SETTING_KEYS = Object.freeze({
   goToPlayer: "goToPlayer",
   pullPlayers: "pullPlayers",
   whereIsMyToken: "whereIsMyToken",
+  hideCursor: "hideCursor",
 });
 
 /**
@@ -131,6 +132,24 @@ export function registerSettings() {
     default: true,
   });
 
+  game.settings.register(MODULE_ID, SETTING_KEYS.hideCursor, {
+    name: translationKey("Settings.HideCursor.Name"),
+    hint: translationKey("Settings.HideCursor.Hint"),
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+    /**
+     * Clear the cursors of the hidden users after the feature is switched on or off.
+     * @returns {void}
+     */
+    onChange: () => {
+      void import("./cursor-visibility.js")
+        .then(({ refreshCursorVisibility }) => refreshCursorVisibility())
+        .catch((error) => logger.warn("Pointer could not refresh the hidden cursors", error));
+    },
+  });
+
   registerResetMenu();
   Hooks.on("renderSettingsConfig", addIssueTrackerLink);
 }
@@ -192,4 +211,12 @@ export function isPullPlayersEnabled() {
  */
 export function isWhereIsMyTokenEnabled() {
   return game.settings.get(MODULE_ID, SETTING_KEYS.whereIsMyToken);
+}
+
+/**
+ * Read whether users may hide their cursor and ruler from the other clients.
+ * @returns {boolean}
+ */
+export function isHideCursorEnabled() {
+  return game.settings.get(MODULE_ID, SETTING_KEYS.hideCursor);
 }

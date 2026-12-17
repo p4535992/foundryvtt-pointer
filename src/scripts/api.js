@@ -6,6 +6,7 @@
 /** @import { LifecycleStatus, ModuleStatus, SettingsView } from "./types.js" */
 
 import { getModuleVersion, MODULE_ID, MODULE_TITLE } from "./constants.js";
+import { setCursorHidden, toggleCursorHidden } from "./cursor-visibility.js";
 import { moduleSocket } from "./socket/module-socket.js";
 
 /**
@@ -137,6 +138,36 @@ export class ModuleApi {
    */
   openSettings() {
     return this.open();
+  }
+
+  /**
+   * Hide the cursor and ruler of a user from the other clients. Every user hides their own cursor;
+   * the game master may hide the cursor of any user.
+   * @param {string} [userId] - User whose cursor to hide; the current user by default.
+   * @returns {Promise<boolean>} Whether the cursor is hidden after the call.
+   */
+  hideCursor(userId = game.user?.id) {
+    return setCursorHidden(userId, true);
+  }
+
+  /**
+   * Show the cursor and ruler of a user to the other clients again. Every user shows their own
+   * cursor; the game master may show the cursor of any user.
+   * @param {string} [userId] - User whose cursor to show; the current user by default.
+   * @returns {Promise<boolean>} Whether the cursor is hidden after the call.
+   */
+  showCursor(userId = game.user?.id) {
+    return setCursorHidden(userId, false);
+  }
+
+  /**
+   * Toggle the cursor and ruler visibility of a user. Every user toggles their own cursor; the game
+   * master may toggle the cursor of any user.
+   * @param {string} [userId] - User whose cursor to toggle; the current user by default.
+   * @returns {Promise<boolean>} Whether the cursor is hidden after the call.
+   */
+  toggleCursor(userId = game.user?.id) {
+    return toggleCursorHidden(userId);
   }
 
   /**

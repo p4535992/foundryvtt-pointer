@@ -55,6 +55,10 @@
         "Name": "Dov'è il mio token",
         "Hint": "Aggiunge la voce \"Dov'è il mio token\" al menu contestuale della tua voce nell'elenco dei giocatori. Apre la scena che contiene uno dei tuoi token e chiede quale quando più scene corrispondono."
       },
+      "HideCursor": {
+        "Name": "Nascondi cursore",
+        "Hint": "Consente a ogni utente di nascondere il proprio cursore e il proprio righello agli altri client. Ogni utente lo attiva dall'elenco dei giocatori, dal menu contestuale o dalla scorciatoia; un ping mostra comunque il cursore mentre viene disegnato. Solo per il game master."
+      },
       "PingPull": {
         "Name": "Sposta la camera sul force ping",
         "Hint": "Se attivo, un force ping sposta la camera sul punto indicato. Disattivalo per mostrare solo il ping."
@@ -123,7 +127,9 @@
     "ContextMenu": {
       "GoToPlayer": "Vai al giocatore",
       "PullPlayers": "Trascina i giocatori nella scena",
-      "WhereIsMyToken": "Dov'è il mio token"
+      "WhereIsMyToken": "Dov'è il mio token",
+      "HideCursor": "Nascondi cursore",
+      "ShowCursor": "Mostra cursore"
     },
     "PullPlayers": {
       "Title": "Trascina i giocatori in {scene}",
@@ -136,6 +142,10 @@
       "Scene": "Scena",
       "Submit": "Cambia scena",
       "None": "Nessuna scena contiene un token che possiedi."
+    },
+    "Players": {
+      "HideCursor": "Nascondi cursore",
+      "ShowCursor": "Mostra cursore"
     },
     "Keybindings": {
       "Pointer": {
@@ -153,6 +163,10 @@
       "NoPull": {
         "Name": "Ping senza spostare la camera",
         "Hint": "Tieni premuto mentre piazzi un ping forzato per disegnarlo senza spostare la vista di nessun giocatore. Solo per il game master."
+      },
+      "HideCursor": {
+        "Name": "Nascondi o mostra il cursore",
+        "Hint": "Nasconde il tuo cursore e il tuo righello agli altri client, oppure li mostra di nuovo. Un ping mostra comunque il tuo cursore mentre viene disegnato."
       }
     }
   }

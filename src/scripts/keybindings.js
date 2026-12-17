@@ -13,6 +13,7 @@ export const CONTROL_ACTIONS = Object.freeze({
   ping: "ping",
   forcePing: "forcePing",
   noPull: "noPull",
+  hideCursor: "hideCursor",
 });
 
 /** Stored modifier names mapped to Foundry's keybinding modifiers. */

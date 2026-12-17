@@ -9,7 +9,7 @@
 
 ## Summary
 
-Give every player a customizable pointer and ping. Hold a key to show a cursor that follows the mouse over the canvas, or press a button to place a ping that fades after a while. As the GM you can also move every player's view to your ping, jump to the scene a player is viewing and pull selected players to a scene.
+Give every player a customizable pointer and ping. Hold a key to show a cursor that follows the mouse over the canvas, or press a button to place a ping that fades after a while. As the GM you can also move every player's view to your ping, jump to the scene a player is viewing and pull selected players to a scene. Every user can hide their own cursor and ruler from the other clients, and a player can be dragged from the Players list onto a scene to pull or switch them there.
 
 Hotkeys, pings, pointers and animations are configured per user, and the GM can copy their own setup to everyone in the world.
 
@@ -27,6 +27,8 @@ Hotkeys, pings, pointers and animations are configured per user, and the GM can 
 - Jump to the scene and token a player is viewing from the Players list context menu, as GM.
 - Pull the selected players to a scene from the scene context menus, as GM.
 - Find your own tokens from your own Players list entry, which opens the scene that holds one of them.
+- Hide your own cursor and ruler from the other clients, from the Players list, the context menu, your keybinding or the API; a ping still shows your cursor while it is drawn, and the GM can hide the cursor of any user.
+- Drag a player from the Players list onto a scene in the scene navigation or the scene directory: the GM pulls that player to the scene, and a player switches their own view.
 - Switch the three context menu tools on or off independently from the module settings.
 - Enable diagnostic logging for your own client from the module settings.
 
@@ -36,14 +38,15 @@ Foundry Virtual Tabletop 14 (verified on build 14.371). The module has no requir
 
 ## Default controls
 
-| Action                         | Default control | Notes                                                                                                                           |
-| ------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Pointer                        | `X` (hold)      | The pointer follows the mouse while the control is held and the cursor is over the canvas.                                      |
-| Ping                           | Left click      | Only while the pointer is active, because **Ping only when pointer is active?** starts enabled.                                 |
-| Move player view on ping       | Right click     | Game master only. Places a ping and moves every player's view to it, unless that client disabled **Move camera on force ping**. |
-| Ping without moving the camera | `N` (hold)      | Game master only. While held, a force ping is drawn without moving any player's view, for that ping only.                       |
+| Action                         | Default control | Notes                                                                                                                                 |
+| ------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Pointer                        | `X` (hold)      | The pointer follows the mouse while the control is held and the cursor is over the canvas.                                            |
+| Ping                           | Left click      | Only while the pointer is active, because **Ping only when pointer is active?** starts enabled.                                       |
+| Move player view on ping       | Right click     | Game master only. Places a ping and moves every player's view to it, unless that client disabled **Move camera on force ping**.       |
+| Ping without moving the camera | `N` (hold)      | Game master only. While held, a force ping is drawn without moving any player's view, for that ping only.                             |
+| Hide or show your cursor       | `Alt + C`       | Every user hides their own cursor and ruler; the GM can hide the cursor of any user. A ping still shows the cursor while it is drawn. |
 
-Every user can change these controls and choose a different pointer and ping design in the design studio. Keyboard controls also appear in Foundry's **Configure Controls** screen under **PnP - Pointer and Pings!**: the pointer action is bound to `X` there, while the ping and force-ping actions start unbound because their default controls are mouse buttons. A key assigned in Configure Controls replaces the stored control of that action; mouse buttons are chosen in the design studio. The GM-only **Ping without moving the camera** action is bound to `N`: while it is held, a force ping is drawn without moving any player's view, for that ping only. The pointer requires the **Show Cursor** permission and pings require **Ping Canvas**, as they do in Foundry core. Pointer and pings stay on the scene and level they were placed on: Foundry drops a ping when its sender views another scene or another level, and the module hides a pointer as soon as its sender leaves the scene or level. The module ships English, Spanish, German, Japanese and Italian translations.
+Every user can change these controls and choose a different pointer and ping design in the design studio. Keyboard controls also appear in Foundry's **Configure Controls** screen under **PnP - Pointer and Pings!**: the pointer action is bound to `X` there, while the ping and force-ping actions start unbound because their default controls are mouse buttons. A key assigned in Configure Controls replaces the stored control of that action; mouse buttons are chosen in the design studio. The GM-only **Ping without moving the camera** action is bound to `N`: while it is held, a force ping is drawn without moving any player's view, for that ping only. **Hide or show your cursor** is bound to `Alt + C` and toggles the cursor and ruler of the user who presses it. The pointer requires the **Show Cursor** permission and pings require **Ping Canvas**, as they do in Foundry core. Pointer and pings stay on the scene and level they were placed on: Foundry drops a ping when its sender views another scene or another level, and the module hides a pointer as soon as its sender leaves the scene or level. The module ships English, Spanish, German, Japanese and Italian translations.
 
 ## Installation
 
@@ -94,7 +97,7 @@ Open **Configure Settings → PnP - Pointer and Pings! → Settings and Design S
 - **General** edits your pointer, ping and force-ping controls. The GM also finds the button that copies their own controls and selected designs to every user; players can still change them afterwards.
 - **Chooser** selects the pointer and the ping design, creates and deletes designs, and hosts the preview.
 
-The module's category in Configure Settings also contains the client switches **Enable debug logging** and **Move camera on force ping**, the world switches **Go to player**, **Pull players to scene** and **Where is my token**, and the **Restore defaults** menu. **Move camera on force ping** is enabled by default; disabled, a force ping only shows the ping on that client without moving its camera.
+The module's category in Configure Settings also contains the client switches **Enable debug logging** and **Move camera on force ping**, the world switches **Go to player**, **Pull players to scene**, **Where is my token** and **Hide cursor**, and the **Restore defaults** menu. **Move camera on force ping** is enabled by default; disabled, a force ping only shows the ping on that client without moving its camera. **Hide cursor** is a world switch, enabled by default: turned off, the module stops stripping cursors and rulers from the next activity messages and removes the toggle from the Players list and the context menu.
 
 ### Context menu tools
 
@@ -109,6 +112,26 @@ The three tools come from the former _Go to or pull player_ module and are enabl
 Turning a setting off removes its entry from the context menu without a reload. Foundry 14 already offers **Pull To Scene** for a single player on the Players list and **Pull Everyone** for a scene; this module adds the multi-player chooser and the follow-the-player view.
 
 ![](wiki/images/context-menus.gif)
+
+### Cursor visibility
+
+Every user can hide their own cursor and ruler from the other clients, so the canvas stays clean while they measure or move around. The cursor is stored as the `pointer.hidden` flag on the user document, so every client applies the same visibility:
+
+- **Players list**: a toggle button on the entries the current user may change, with an eye icon and an accessible label. Every user sees it on their own entry; the GM sees it on every entry.
+- **Context menu**: **Hide Cursor** and **Show Cursor** on the Players list entries, following the same rule.
+- **Keybinding**: **Hide or show your cursor** (`Alt + C` by default) toggles the cursor of the user who presses it.
+- **API**: `api.hideCursor(userId?)`, `api.showCursor(userId?)` and `api.toggleCursor(userId?)`, described in the [API guide](wiki/api/api.md#cursor-visibility).
+
+While a hidden user places a ping, its cursor is shown at the ping position and hidden again once the ping is drawn, so a ping still shows where it came from. The module strips the cursor and the ruler from the activity broadcast of a hidden user, keeps a ruler clear so a ruler drawn before hiding is removed, and clears the cursor and ruler already drawn on the other clients. The world switch **Hide cursor** (enabled by default) turns the whole feature on or off; the GM decides for the table.
+
+### Scene drag and drop
+
+Drag a Players list entry onto a scene entry in the scene navigation or in the scene directory. The scene entry is highlighted while the dragged player is over it, and the native scene reorder and directory drop handlers never receive the event:
+
+- As GM, dropping a player pulls that player to the scene with Foundry's `scene.pullUsers`, including the level of a scene navigation entry. Any connected user can be dragged.
+- As a player, dropping your own entry switches your view to that scene, including the level of the entry. A player can drag only their own entry, and a scene the user cannot see is refused.
+
+Offline users are not draggable. The drag carries the `application/x-pointer-user` data type, so a native scene drag keeps working unchanged.
 
 ### Creating pointers and pings
 

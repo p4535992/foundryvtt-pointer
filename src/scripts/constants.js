@@ -15,6 +15,7 @@ export const MODULE_PATH = `modules/${MODULE_ID}`;
 /** User flag keys owned by this module. */
 export const FLAGS = Object.freeze({
   settings: "settings",
+  hidden: "hidden",
 });
 
 /**
