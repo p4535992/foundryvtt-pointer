@@ -66,7 +66,7 @@ To install this module manually:
 
 Press buttons, stuff happens! Press a button and a pointer will follow your mouse while the button is pressed. Press another button and a stationary ping will appear at your cursor position, which disappears after some time. As GM you can even press another different button and a stationary ping will appear _and_ every player's view will get moved to that ping!
 
-Each clip below is also kept as a WebM recording in [wiki/videos](wiki/videos). The ping, force ping and no-pull clips show two clients at once: the player view on the left and the game master view on the right.
+Each clip below is also kept as a WebM recording in [wiki/videos](wiki/videos). The ping, force ping, no-pull and scene drag and drop clips show two clients at once: the player view on the left and the game master view on the right.
 
 ### Pointer
 
@@ -125,6 +125,8 @@ Every user can hide their own cursor and ruler from the other clients, so the ca
 
 While a hidden user places a ping, its cursor is shown at the ping position and hidden again once the ping is drawn, so a ping still shows where it came from. The module strips the cursor and the ruler from the activity broadcast of a hidden user, keeps a ruler clear so a ruler drawn before hiding is removed, and clears the cursor and ruler already drawn on the other clients. The world switch **Hide cursor** (enabled by default) turns the whole feature on or off; the GM decides for the table.
 
+![](wiki/images/cursor-visibility.gif)
+
 ### Feature toggles
 
 Every user can disable the pointer, the ping and the force ping for themselves, and the GM can disable any of them for any user. The disabled features are stored as the `pointer.disabled` flag on the user document, so every client applies the same state:
@@ -136,6 +138,8 @@ Every user can disable the pointer, the ping and the force ping for themselves, 
 
 A disabled pointer feature stops the user's pointer control, hides their pointer on every client and stops the pointer while it is active. A disabled ping feature blocks the user's pings and drops the module pings that user placed on every client. A disabled force ping feature blocks the force-ping control and draws the user's force pings without moving any camera. The world switches **Enable pointer**, **Enable ping** and **Enable force ping** (enabled by default) turn each feature on or off for the whole table.
 
+![](wiki/images/feature-toggles.gif)
+
 ### Scene drag and drop
 
 Drag a Players list entry onto a scene entry in the scene navigation or in the scene directory. The scene entry is highlighted while the dragged player is over it, and the native scene reorder and directory drop handlers never receive the event:
@@ -144,6 +148,8 @@ Drag a Players list entry onto a scene entry in the scene navigation or in the s
 - As a player, dropping your own entry switches your view to that scene, including the level of the entry. A player can drag only their own entry, and a scene the user cannot see is refused.
 
 Offline users are not draggable. The drag carries the `application/x-pointer-user` data type, so a native scene drag keeps working unchanged.
+
+![](wiki/images/scene-drop-split.gif)
 
 ### Creating pointers and pings
 
