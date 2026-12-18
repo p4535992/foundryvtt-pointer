@@ -3,8 +3,6 @@
  * @module
  */
 
-import { decoratePlayersList } from "./cursor-visibility.js";
-import { decorateFeatureToggles } from "./feature-toggles.js";
 import { logger, reportError } from "./logger.js";
 
 /** Drag data type carrying the identifier of the dragged user. */
@@ -244,7 +242,7 @@ function renderElement(application, rendered) {
 }
 
 /**
- * Decorate a rendered Players list with the cursor toggle, the feature toggles and the drag source.
+ * Enable dragging from the rendered Players list.
  * @param {unknown} application - Application that rendered the list.
  * @param {unknown} [rendered] - Render context or rendered element of the hook.
  * @returns {void}
@@ -252,8 +250,6 @@ function renderElement(application, rendered) {
 function onRenderPlayers(application, rendered) {
   const element = renderElement(application, rendered);
   if (!element) return;
-  decoratePlayersList(element);
-  decorateFeatureToggles(element);
   decoratePlayerDrag(element);
 }
 

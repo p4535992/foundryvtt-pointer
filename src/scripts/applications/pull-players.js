@@ -40,23 +40,25 @@ export class PullPlayersApplication extends foundry.applications.api.HandlebarsA
 
   /** Scene that receives the selected players. @type {string} */
   #sceneId;
+  #userId;
 
   /**
    * Store the scene the selected players are pulled to.
    * @param {string} sceneId - Identifier of the target scene.
+   * @param {string} [userId] - User to preselect when opened from their Players list entry.
    */
-  constructor(sceneId) {
+  constructor(sceneId, userId) {
     super();
     this.#sceneId = sceneId;
+    this.#userId = userId;
   }
 
   /**
-   * Read the localized window title including the scene name.
+   * Read the localized title of the destination and player chooser.
    * @returns {string}
    */
   get title() {
-    const scene = game.scenes.get(this.#sceneId);
-    return game.i18n.format(translationKey("PullPlayers.Title"), { scene: scene?.name ?? "" });
+    return game.i18n.localize(translationKey("ContextMenu.PullPlayers"));
   }
 
   /**
@@ -66,16 +68,24 @@ export class PullPlayersApplication extends foundry.applications.api.HandlebarsA
    */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    const scene = game.scenes.get(this.#sceneId);
+    const scenes = Array.from(game.scenes.values(), ({ id, name }) => ({ id, name }));
+    const selectedUser = game.users.find((user) => user.id === this.#userId && user.active && !user.isSelf);
     const users = game.users
       .filter((user) => user.active && !user.isSelf)
-      .map((user) => ({ id: user.id, name: user.name, color: user.color.css, checked: Boolean(user.character) }));
+      .map((user) => ({
+        id: user.id,
+        name: user.name,
+        color: user.color.css,
+        checked: selectedUser ? user.id === selectedUser.id : Boolean(user.character),
+      }));
     return {
       ...context,
-      scene: { id: scene?.id ?? this.#sceneId, name: scene?.name ?? "", thumb: scene?.thumb ?? "" },
+      scenes,
+      sceneId: this.#sceneId,
       users,
       labels: {
         prompt: translationKey("PullPlayers.Prompt"),
+        scene: translationKey("WhereIsMyToken.Scene"),
         submit: translationKey("PullPlayers.Submit"),
         empty: translationKey("PullPlayers.Empty"),
       },
@@ -95,7 +105,7 @@ export class PullPlayersApplication extends foundry.applications.api.HandlebarsA
     const userIds = Object.entries(selection)
       .filter(([, checked]) => checked === true)
       .map(([id]) => id);
-    const scene = game.scenes.get(this.#sceneId);
+    const scene = game.scenes.get(data.sceneId ?? this.#sceneId);
     if (!scene || !userIds.length) return;
     scene.pullUsers(userIds);
     logger.debug("Pulled players to scene", scene.id, userIds);

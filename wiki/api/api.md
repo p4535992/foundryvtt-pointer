@@ -95,7 +95,7 @@ const hidden = await api.toggleCursor();
 console.log(hidden);
 ```
 
-The same state is toggled by the Players list button, the **Hide Cursor** and **Show Cursor** Players list context menu entries, and the **Hide or show your cursor** keybinding (`Alt + C` by default). A ping placed by a hidden user shows its cursor at the ping position while the ping is drawn and hides it again afterwards. The module strips the cursor and ruler from the activity broadcast of a hidden user and clears the cursor and ruler already drawn on the other clients; see the [runtime guide](../runtime.md#cursor-visibility-and-scene-drag-and-drop) for the wrappers.
+The same state is toggled by the **Hide Cursor** and **Show Cursor** Players list context menu entries, and the **Hide or show your cursor** keybinding (`Alt + C` by default). A ping placed by a hidden user shows its cursor at the ping position while the ping is drawn and hides it again afterwards. The module strips the cursor and ruler from the activity broadcast of a hidden user and clears the cursor and ruler already drawn on the other clients; see the [runtime guide](../runtime.md#cursor-visibility-and-scene-drag-and-drop) for the wrappers.
 
 ## Feature toggles
 
@@ -123,7 +123,7 @@ const disabled = await api.toggleFeature("forcePing", "otherGmUserId");
 console.log(disabled);
 ```
 
-The same state is toggled by the Players list buttons, the **Disable Pointer**/**Enable Pointer**, **Disable Ping**/**Enable Ping** and **Disable Force Ping**/**Enable Force Ping** Players list context menu entries, and the **Disable or enable your pointer**, **Disable or enable your ping** and **Disable or enable your force ping** keybindings, which start unbound. A disabled pointer feature hides the pointer of that user on every client, a disabled ping feature drops the module pings of that user, and a disabled force ping feature draws the force pings of that user without moving any camera; see the [runtime guide](../runtime.md#feature-toggles) for the enforcement points.
+The same state is toggled by the **Disable Pointer**/**Enable Pointer**, **Disable Ping**/**Enable Ping** and **Disable Force Ping**/**Enable Force Ping** Players list context menu entries, and the **Disable or enable your pointer**, **Disable or enable your ping** and **Disable or enable your force ping** keybindings, which start unbound. A disabled pointer feature hides the pointer of that user on every client, a disabled ping feature drops the module pings of that user, and a disabled force ping feature draws the force pings of that user without moving any camera; see the [runtime guide](../runtime.md#feature-toggles) for the enforcement points.
 
 ## Settings application
 

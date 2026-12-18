@@ -43,13 +43,17 @@
           "hint": "Alle Benutzer verwenden auch diese Tastenkombinationen, Ping -und Zeigereinstellungen. Spieler dürfen anschließend diese Einstellungen nicht selbst ändern!"
         }
       },
+      "ShowPlayerContextActions": {
+        "Name": "Pointer-Aktionen im Kontextmenü der Spielerliste anzeigen",
+        "Hint": "Mit einem Rechtsklick auf einen Namen öffnest du die Modulaktionen auf diesem Client."
+      },
       "GoToPlayer": {
         "Name": "Zum Spieler gehen",
         "Hint": "Fügt dem Kontextmenü der Spielerliste den Eintrag \"Zum Spieler gehen\" hinzu. Er bewegt deine Ansicht zur Szene und zum Token des ausgewählten Benutzers. Nur für die Spielleitung."
       },
       "PullPlayers": {
         "Name": "Spieler in die Szene ziehen",
-        "Hint": "Fügt den Szenen-Kontextmenüs den Eintrag \"Spieler in die Szene ziehen\" hinzu. Er zieht die ausgewählten Spieler in diese Szene. Nur für die Spielleitung."
+        "Hint": "Der Spielleiter kann in der Navigation oder im Szenenverzeichnis eine Szene rechts anklicken und die verbundenen Spieler auswählen, die dorthin wechseln sollen. Im Spielermenü ist die vom Spielleiter betrachtete Szene vorausgewählt."
       },
       "WhereIsMyToken": {
         "Name": "Wo ist mein Token",
@@ -57,19 +61,19 @@
       },
       "HideCursor": {
         "Name": "Cursor ausblenden",
-        "Hint": "Erlaubt jedem Benutzer, den eigenen Cursor und das eigene Lineal vor den anderen Clients zu verbergen. Jeder Benutzer schaltet dies über die Spielerliste, das Kontextmenü oder die Tastenkombination um; ein Ping zeigt den Cursor weiterhin, solange er gezeichnet wird. Nur für die Spielleitung."
+        "Hint": "Erlaubt jedem Benutzer, den eigenen Cursor und das eigene Lineal vor den anderen Clients zu verbergen. Jeder Benutzer schaltet dies über das Kontextmenü der Spielerliste oder die Tastenkombination um; ein Ping zeigt den Cursor weiterhin, solange er gezeichnet wird. Nur für die Spielleitung."
       },
       "Pointer": {
         "Name": "Zeiger aktivieren",
-        "Hint": "Erlaubt jedem Benutzer, den Zeiger anzuzeigen, solange seine Taste gedrückt wird. Jeder Benutzer kann ihn für sich über die Spielerliste, das Kontextmenü, die Tastenkombination oder die API deaktivieren; die Spielleitung kann ihn für jeden Benutzer deaktivieren. Nur für die Spielleitung."
+        "Hint": "Erlaubt jedem Benutzer, den Zeiger anzuzeigen, solange seine Taste gedrückt wird. Jeder Benutzer kann ihn für sich über das Kontextmenü der Spielerliste, die Tastenkombination oder die API deaktivieren; die Spielleitung kann ihn für jeden Benutzer deaktivieren. Nur für die Spielleitung."
       },
       "Ping": {
         "Name": "Ping aktivieren",
-        "Hint": "Erlaubt jedem Benutzer, Pings auf der Arbeitsfläche zu setzen. Jeder Benutzer kann sie für sich über die Spielerliste, das Kontextmenü, die Tastenkombination oder die API deaktivieren; die Spielleitung kann sie für jeden Benutzer deaktivieren. Nur für die Spielleitung."
+        "Hint": "Erlaubt jedem Benutzer, Pings auf der Arbeitsfläche zu setzen. Jeder Benutzer kann sie für sich über das Kontextmenü der Spielerliste, die Tastenkombination oder die API deaktivieren; die Spielleitung kann sie für jeden Benutzer deaktivieren. Nur für die Spielleitung."
       },
       "ForcePing": {
         "Name": "Force-Ping aktivieren",
-        "Hint": "Erlaubt der Spielleitung, einen Ping zu setzen, der das Sichtfeld aller Spieler dorthin bewegt. Eine Spielleitung kann ihn für sich oder für eine andere Spielleitung über die Spielerliste, das Kontextmenü, die Tastenkombination oder die API deaktivieren. Nur für die Spielleitung."
+        "Hint": "Erlaubt der Spielleitung, einen Ping zu setzen, der das Sichtfeld aller Spieler dorthin bewegt. Eine Spielleitung kann ihn für sich oder für eine andere Spielleitung über das Kontextmenü der Spielerliste, die Tastenkombination oder die API deaktivieren. Nur für die Spielleitung."
       },
       "PingPull": {
         "Name": "Kamera beim Force-Ping bewegen",
@@ -149,6 +153,19 @@
       "DisableForcePing": "Force-Ping deaktivieren",
       "EnableForcePing": "Force-Ping aktivieren"
     },
+    "ContextMenuHints": {
+      "GoToPlayer": "Wechsle zur Szene und zum Charaktertoken dieses Spielers.",
+      "PullPlayers": "Wähle die Zielszene und die Spieler, die dorthin wechseln sollen.",
+      "WhereIsMyToken": "Öffne eine Szene mit einem deiner Token.",
+      "HideCursor": "Blende den Cursor und das Lineal dieses Benutzers für andere Spieler aus.",
+      "ShowCursor": "Zeige den anderen Spielern den Cursor und das Lineal dieses Benutzers.",
+      "DisablePointer": "Schalte den gemeinsamen Zeiger dieses Benutzers aus.",
+      "EnablePointer": "Erlaube diesem Benutzer wieder, seinen Zeiger zu zeigen.",
+      "DisablePing": "Verhindere, dass dieser Benutzer Pings setzt.",
+      "EnablePing": "Erlaube diesem Benutzer wieder, Pings zu setzen.",
+      "DisableForcePing": "Verhindere, dass erzwungene Pings dieses Spielleiters die Spieleransichten verschieben.",
+      "EnableForcePing": "Erlaube diesem Spielleiter wieder, die Spieleransichten mit erzwungenen Pings zu verschieben."
+    },
     "PullPlayers": {
       "Title": "Spieler nach {scene} ziehen",
       "Prompt": "Wähle die Spieler, die in diese Szene gezogen werden sollen.",
@@ -160,16 +177,6 @@
       "Scene": "Szene",
       "Submit": "Szene wechseln",
       "None": "Keine Szene enthält ein Token, das dir gehört."
-    },
-    "Players": {
-      "HideCursor": "Cursor ausblenden",
-      "ShowCursor": "Cursor anzeigen",
-      "DisablePointer": "Zeiger deaktivieren",
-      "EnablePointer": "Zeiger aktivieren",
-      "DisablePing": "Ping deaktivieren",
-      "EnablePing": "Ping aktivieren",
-      "DisableForcePing": "Force-Ping deaktivieren",
-      "EnableForcePing": "Force-Ping aktivieren"
     },
     "Keybindings": {
       "Pointer": {

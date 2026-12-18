@@ -8,7 +8,7 @@ The validation gates for the current source are:
 
 - ESLint for JavaScript and a source-contract check for JSON, the three identity files, literal constants, version equality, and the translation layout.
 - Prettier formatting checks using the repository's configuration.
-- Behavioral tests with the built-in Node test runner for the module lifecycle, settings registration, API readiness, query registration, context menu hooks, the realtime pointer transport (scene and level filtering, the Show Cursor permission, volatile channel), the keybinding registration and flag synchronization, the canvas ping dispatch and ping style, the per-user container lifecycle, the design ping duration, the "Where is my token" chooser, the per-user cursor and ruler hiding (broadcast filtering, ping exception, Players list toggle, keybinding, clear on hide), the per-user feature toggles (flag round trip, Players list buttons, keybindings, pointer and ping enforcement, API, context menu, world setting) and the scene drag and drop (game master pull, player view switch, native drag passthrough, draggable decoration).
+- Behavioral tests with the built-in Node test runner for the module lifecycle, settings registration, API readiness, query registration, context menu hooks, the realtime pointer transport (scene and level filtering, the Show Cursor permission, volatile channel), the keybinding registration and flag synchronization, the canvas ping dispatch and ping style, the per-user container lifecycle, the design ping duration, the "Where is my token" chooser, the per-user cursor and ruler hiding (broadcast filtering, ping exception, context menu, keybinding, clear on hide), the per-user feature toggles (flag round trip, keybindings, pointer and ping enforcement, API, context menu, world setting) and the scene drag and drop (game master pull, player view switch, native drag passthrough, draggable decoration).
 - A production Vite build and distribution validation, including structural language namespaces, injected Sass identity, and reusable settings resources.
 - An isolated release build, exact-tag manifest validation, ZIP layout and checksum checks, and byte-for-byte comparison of both manifest copies.
 
@@ -145,7 +145,7 @@ Two issues of this module's tracker describe ping behavior that the core ping mi
 
 ### Cursor visibility and scene drag and drop
 
-These two features were added after the recorded runs above and have no Foundry runtime run yet. `npm run check` passed with 41 Node tests when they were added, eleven of them in `tests/runtime.test.js` for these features:
+The initial automated checks covered cursor visibility and scene drag and drop. `npm run check` passed with 41 Node tests when they were added, eleven of them in `tests/runtime.test.js` for these features:
 
 - "a hidden user hides its cursor and ruler from the other clients" covers the `pointer.hidden` flag round trip through `setCursorHidden`.
 - "a hidden user broadcasts no cursor or ruler but keeps its pings" covers the `User#broadcastActivity` wrapper: `cursor` and a drawn `ruler` are stripped, a ruler clear and the cursor of a ping are kept.
@@ -159,11 +159,11 @@ These two features were added after the recorded runs above and have no Foundry 
 - "a player switches scenes only by dropping their own Players list entry" covers `scene.view` for the own entry and the refusal of the viewed scene, of an invisible scene and of another user.
 - "the Players list entries the current user may move are draggable" covers the `draggable` decoration, the `application/x-pointer-user` payload and the dragging class.
 
-Not yet covered by a recorded Foundry run: the `renderPlayers`, `renderSceneNavigation` and `renderSceneDirectory` hooks on Foundry 14 (the tests call them with an application-like payload), the hiding of a cursor and ruler between two real clients, the ping exception on the receiving client, the Players list toggle and the drag and drop in a browser. An already-hidden cursor is restored by the next activity message of the user, not immediately when the user shows it again or the world setting is disabled.
+The initial Node tests did not exercise the `renderPlayers`, `renderSceneNavigation` and `renderSceneDirectory` hooks on Foundry 14 (the tests call them with an application-like payload), the hiding of a cursor and ruler between two real clients, the ping exception on the receiving client, the Players list toggle and the drag and drop in a browser. An already-hidden cursor is restored by the next activity message of the user, not immediately when the user shows it again or the world setting is disabled.
 
 ### Feature toggles
 
-The per-user feature toggles were added after the recorded runs above and have no Foundry runtime run yet. `npm run check` passes with 49 Node tests, eight of them in `tests/runtime.test.js` for the feature toggles:
+When the per-user feature toggles were introduced, `npm run check` passed with 49 Node tests, eight of them in `tests/runtime.test.js` for the feature toggles:
 
 - "a user can disable a feature for themselves and the game master for any user" covers the `pointer.disabled` flag round trip, the permission rule, the game master-only force ping and the world setting gate.
 - "the Players list feature toggles disable a feature of their user" covers the toggle buttons, their accessible label, the flag write and the removal of the toggle when the world setting is off.
@@ -174,9 +174,15 @@ The per-user feature toggles were added after the recorded runs above and have n
 - "the Players list menu toggles the features of the entry" covers the context menu entries, the flag write and the world setting gate.
 - "switching a feature setting off hides the pointer of the flagged users" covers `refreshFeatureToggles`.
 
-Not yet covered by a recorded Foundry run: the Players list buttons and the context menu entries in a browser, the pointer and ping hiding between two real clients, the force ping without the pull on the receiving client, the toggle keybindings and the three world settings in Foundry's settings window. A pointer hidden by a world setting change stays hidden while its control is held and stops on the next release.
+The initial Node tests did not exercise the Players list in a browser, the pointer and ping hiding between two real clients, the force ping without the pull on the receiving client, the toggle keybindings and the three world settings in Foundry's settings window. A pointer hidden by a world setting change stays hidden while its control is held and stops on the next release.
 
 Before setting `compatibility.verified` for a release of this layout, complete the remaining [runtime smoke tests](runtime.md#runtime-smoke-test) on the target build and record the exact build, the system and version, and the client roles used.
+
+### 14.1.1 player and scene context menus
+
+On 2026-12-18, Gamemaster and Lab Player used separate browser sessions in a D&D 5e 6.1.2 world on Foundry VTT 14.371. The GM opened the Players list menu on both names. Lab Player used their own menu to hide and show their cursor and to disable and enable their pointer. Reopening the menu showed the opposite action and icon colour. Turning off the client setting hid the module's entries and heading.
+
+The GM opened **Pull Players to Scene** from scene navigation, the Scenes directory and Lab Player's name. Each scene menu preselected the clicked scene. The player menu preselected Lab Player and the GM's viewed scene. Submitting the directory chooser moved only Lab Player to the selected scene. The GM stayed on the original scene and returned Lab Player there after the check. The [README](../README.md#context-menu-tools) shows the captured menus.
 
 ## Maintaining the verification record
 

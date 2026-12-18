@@ -1,11 +1,11 @@
 <div class="pull-players">
-    <header class="pull-players__scene">
-        {{#if scene.thumb}}
-        <img class="pull-players__thumb" src="{{ scene.thumb }}" alt="" />
-        {{/if}}
-        <h3>{{ scene.name }}</h3>
-    </header>
     {{#if users.length}}
+    <div class="form-group">
+        <label for="pointer-pull-scene">{{localize labels.scene}}</label>
+        <select id="pointer-pull-scene" name="sceneId" required>
+            {{selectOptions scenes selected=sceneId valueAttr="id" labelAttr="name"}}
+        </select>
+    </div>
     <p class="pull-players__prompt">{{localize labels.prompt}}</p>
     <ol class="pull-players__users">
         {{#each users}}

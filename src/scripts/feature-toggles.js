@@ -4,8 +4,8 @@
  * @module
  */
 
-import { FLAGS, MODULE_ID, translationKey } from "./constants.js";
-import { logger, reportError } from "./logger.js";
+import { FLAGS, MODULE_ID } from "./constants.js";
+import { logger } from "./logger.js";
 
 /**
  * Features a user may disable. Each feature id is also the key of its world setting.
@@ -25,12 +25,6 @@ export const FEATURE_META = Object.freeze({
   [FEATURES.ping]: Object.freeze({ icon: "fa-location-dot", key: "Ping" }),
   [FEATURES.forcePing]: Object.freeze({ icon: "fa-crosshairs", key: "ForcePing" }),
 });
-
-/** Class of a feature toggle button inside a Players list entry. */
-const TOGGLE_CLASS = "pointer-feature-toggle";
-
-/** Selector of the feature toggle buttons inside a Players list entry. */
-const TOGGLE_SELECTOR = `.${TOGGLE_CLASS}`;
 
 /**
  * Whether a value names a feature of the module.
@@ -132,97 +126,12 @@ export function toggleFeatureDisabled(userId, feature) {
 }
 
 /**
- * Read the feature toggle button of one feature inside a Players list entry.
- * @param {HTMLElement} row - Players list entry.
- * @param {string} feature - Feature of the button.
- * @returns {HTMLElement | null}
- */
-function findToggle(row, feature) {
-  for (const button of row.querySelectorAll(TOGGLE_SELECTOR)) {
-    if (button.dataset.feature === feature) return button;
-  }
-  return null;
-}
-
-/**
- * Mirror the feature state of a user into its Players list toggle button.
- * @param {HTMLElement} button - Toggle button of one Players list entry.
- * @returns {void}
- */
-function updateToggleButton(button) {
-  const user = game.users?.get?.(button.dataset.userId);
-  const feature = button.dataset.feature;
-  const meta = FEATURE_META[feature];
-  if (!meta) return;
-  const disabled = !isFeatureEnabled(feature, user);
-  const label = game.i18n.localize(translationKey(`Players.${disabled ? "Enable" : "Disable"}${meta.key}`));
-  button.classList.toggle("active", disabled);
-  button.setAttribute("aria-pressed", String(disabled));
-  button.setAttribute("aria-label", label);
-  button.dataset.tooltip = label;
-  button.innerHTML = `<i class="fa-solid ${meta.icon}" inert></i>`;
-}
-
-/**
- * Update the feature toggle buttons of the rendered Players list.
- * @returns {void}
- */
-function refreshPlayersList() {
-  const element = globalThis.ui?.players?.element;
-  if (!element) return;
-  for (const button of element.querySelectorAll(TOGGLE_SELECTOR)) updateToggleButton(button);
-}
-
-/**
- * Hide the pointers of the users whose pointer feature is disabled and refresh the Players list.
+ * Hide the pointers of the users whose pointer feature is disabled.
  * @returns {void}
  */
 export function refreshFeatureToggles() {
   for (const user of game.users?.values?.() ?? []) {
     if (!isFeatureEnabled(FEATURES.pointer, user)) canvas.controls?.pointer?.hidePointer?.(user.id);
-  }
-  refreshPlayersList();
-}
-
-/**
- * Toggle the feature of the player whose button was clicked.
- * @param {MouseEvent} event - Click event of a Players list toggle button.
- * @returns {void}
- */
-function onToggleClick(event) {
-  event.preventDefault();
-  event.stopPropagation();
-  const { userId, feature } = event.currentTarget.dataset;
-  toggleFeatureDisabled(userId, feature).catch((error) => reportError("Toggle feature", error));
-}
-
-/**
- * Add the feature toggles to the Players list entries the current user may change.
- * @param {HTMLElement} element - Rendered Players list application element.
- * @returns {void}
- */
-export function decorateFeatureToggles(element) {
-  if (!element) return;
-  for (const row of element.querySelectorAll(".player[data-user-id]")) {
-    const userId = row.dataset.userId;
-    for (const feature of FEATURE_LIST) {
-      const existing = findToggle(row, feature);
-      if (!isFeatureSettingEnabled(feature) || !canToggleFeature(userId, feature)) {
-        existing?.remove();
-        continue;
-      }
-      let button = existing;
-      if (!button) {
-        button = document.createElement("button");
-        button.type = "button";
-        button.className = TOGGLE_CLASS;
-        button.dataset.userId = userId;
-        button.dataset.feature = feature;
-        button.addEventListener("click", onToggleClick);
-        row.append(button);
-      }
-      updateToggleButton(button);
-    }
   }
 }
 
