@@ -21,8 +21,8 @@ Keep the actual release history in [CHANGELOG.md](../CHANGELOG.md). Link to more
 Create a repository from the template and clone it outside Foundry's data directory. Use a licensed Foundry installation with a separate test world. The template tools require Node.js 24.14.1 or later on the 24.x line. For the Foundry 14.371 Node distribution, use 24.22.3 or later on that line.
 
 1. Install the locked dependencies as described in [Local setup](#local-setup).
-2. [Rename the template copy](#rename-a-template-copy) before building. Review the author, compatibility and repository metadata in the manifest and package. If you edit them manually, regenerate the lockfile.
-3. Adapt the README using the [README guidelines](#readme-guidelines). The rename tool leaves documentation untouched.
+2. [Check the module identity](#module-identity) before building. Review the author, compatibility and repository metadata in the manifest and package. If you edit them manually, regenerate the lockfile.
+3. Adapt the README using the [README guidelines](#readme-guidelines).
 4. Configure the [Foundry launcher](configuration.md), build and link the module, then enable it in your test world.
 
 To open the settings window in the browser console, substitute your module ID in this example.
@@ -73,20 +73,9 @@ The first command builds the module. The second links `dist/pointer` into `Data/
 
 On Windows, the link command creates a directory junction. Running it again with the same target is harmless. It refuses to replace a real directory or silently repoint an existing link.
 
-## Rename a template copy
+## Module identity
 
-Preview the changes with `--dry-run` before applying them.
-
-```sh
-npm run rename-module -- --id my-module --title "My Module" --version 14.0.0 --description "My Foundry module." --repository example/my-module --dry-run
-npm run rename-module -- --id my-module --title "My Module" --version 14.0.0 --description "My Foundry module." --repository example/my-module
-```
-
-The module id must match the package name and `MODULE_ID`. The title must match `MODULE_TITLE`. The module id must begin with a lowercase letter and use lowercase letters, numbers, and hyphens. `--repository` accepts `owner/repository` or a GitHub HTTPS URL. If omitted, existing repository URLs are retained.
-
-The command targets exactly `src/module.json`, `package.json`, and `src/scripts/constants.js`, plus generated name/version/license metadata at the root of `package-lock.json`. `--version` synchronizes the three versions and version-specific release URLs. Each identity constant must have exactly one exported string-literal declaration; computed or missing declarations fail before files are written.
-
-Repository metadata changes only when `--repository` is supplied. The command preserves documentation, changelog history, upstream provenance, language source, styles, binary assets, pack data, and unrelated code. Language namespaces and CSS scoping follow the identity through the build. Review the three authored files and generated lock metadata, rebuild, and create the link for the new id. A release also needs its own manually curated changelog entry.
+The manifest ID is `pointer`. Keep `src/module.json`, `package.json`, `src/scripts/constants.js`, and the root key of every file in `src/lang/` in sync. After changing package metadata, refresh the lockfile. Run `npm run lint:json` to validate the module and its translations.
 
 ## Manifest defaults
 
@@ -319,7 +308,6 @@ Use the [build modes](#build-modes) guide for watch and hot reload behavior. The
 | `npm run foundry -- --version 14`                                 | Launch a configured Foundry installation.                                  |
 | `npm run pack`                                                    | Build declared compendiums from source data.                               |
 | `npm run unpack`                                                  | Extract declared compendiums back into editable source data.               |
-| `npm run rename-module -- --help`                                 | Show the identity-change options.                                          |
 | `npm run lint`                                                    | Check JavaScript and JSON/source conventions.                              |
 | `npm run format:check`                                            | Check formatting without changing files.                                   |
 | `npm run format`                                                  | Format project text files.                                                 |
@@ -420,7 +408,7 @@ Document JavaScript APIs with typed JSDoc. Use `@import` for type-only dependenc
 npm run check
 ```
 
-Install the locked dependencies with `npm ci` before running the checks. When packs are declared, `npm run check` compiles them from `packs-src/` in a temporary directory and verifies them together with the production build. Use `npm run verify:package` to validate the actual contents of an already built and packed installation. The build tests exercise rename behavior with binary assets, cleanup ownership, symlink safety, resource watching, argument handling, and pack path/overwrite checks. Runtime tests verify module behavior using controlled Foundry substitutes. They do not replace a real Foundry smoke test.
+Install the locked dependencies with `npm ci` before running the checks. When packs are declared, `npm run check` compiles them from `packs-src/` in a temporary directory and verifies them together with the production build. Use `npm run verify:package` to validate the actual contents of an already built and packed installation. The build tests exercise translation validation, binary asset copying, cleanup ownership, symlink safety, resource watching, argument handling, and pack path/overwrite checks. Runtime tests verify module behavior using controlled Foundry substitutes. They do not replace a real Foundry smoke test.
 
 After dependencies are installed, verify that both development and production builds contain every manifest resource. In Foundry 14, open the settings application, change the client debug setting, reload, and repeat as a player. Verify the API and socket paths, caller policies, per-user results, and runtime manifest serialization described in the runtime guide. Check that repeated open/close cycles do not add duplicate listeners. For hot mode, test a CSS change and a JavaScript change separately. If adding packs, perform a real CLI pack/unpack round trip with stable document ids before releasing content.
 
