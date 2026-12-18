@@ -8,12 +8,6 @@ import { CONTROL_ACTIONS } from "./keybindings.js";
 import { logger, reportError } from "./logger.js";
 import { isHideCursorEnabled } from "./settings.js";
 
-/** Class of the cursor toggle button inside a Players list entry. */
-const TOGGLE_CLASS = "pointer-cursor-toggle";
-
-/** Selector of the cursor toggle button inside a Players list entry. */
-const TOGGLE_SELECTOR = `.${TOGGLE_CLASS}`;
-
 /** Users whose cursor is temporarily visible while their ping is drawn. */
 const pinging = new Set();
 
@@ -113,77 +107,11 @@ function applyUserCursorVisibility(user) {
 }
 
 /**
- * Clear the cursors and rulers of the hidden users on the local canvas and refresh the Players list.
+ * Clear the cursors and rulers of the hidden users on the local canvas.
  * @returns {void}
  */
 export function refreshCursorVisibility() {
   for (const user of game.users?.values?.() ?? []) applyUserCursorVisibility(user);
-  refreshPlayersList();
-}
-
-/**
- * Mirror the cursor visibility of a user into its Players list toggle button.
- * @param {HTMLElement} button - Toggle button of one Players list entry.
- * @returns {void}
- */
-function updateToggleButton(button) {
-  const user = game.users?.get?.(button.dataset.userId);
-  const hidden = isCursorHidden(user);
-  const label = game.i18n.localize(translationKey(hidden ? "Players.ShowCursor" : "Players.HideCursor"));
-  button.classList.toggle("active", hidden);
-  button.setAttribute("aria-pressed", String(hidden));
-  button.setAttribute("aria-label", label);
-  button.dataset.tooltip = label;
-  button.innerHTML = `<i class="fa-solid ${hidden ? "fa-eye" : "fa-eye-slash"}" inert></i>`;
-}
-
-/**
- * Update the cursor toggle buttons of the rendered Players list.
- * @returns {void}
- */
-function refreshPlayersList() {
-  const element = globalThis.ui?.players?.element;
-  if (!element) return;
-  for (const button of element.querySelectorAll(TOGGLE_SELECTOR)) updateToggleButton(button);
-}
-
-/**
- * Toggle the cursor visibility of the player whose button was clicked.
- * @param {MouseEvent} event - Click event of a Players list toggle button.
- * @returns {void}
- */
-function onToggleClick(event) {
-  event.preventDefault();
-  event.stopPropagation();
-  toggleCursorHidden(event.currentTarget.dataset.userId).catch((error) => reportError("Toggle cursor", error));
-}
-
-/**
- * Add the cursor toggle to the Players list entries the current user may change.
- * @param {HTMLElement} element - Rendered Players list application element.
- * @returns {void}
- */
-export function decoratePlayersList(element) {
-  if (!element) return;
-  const enabled = isHideCursorEnabled();
-  for (const row of element.querySelectorAll(".player[data-user-id]")) {
-    const userId = row.dataset.userId;
-    const existing = row.querySelector(TOGGLE_SELECTOR);
-    if (!enabled || !canToggleCursor(userId)) {
-      existing?.remove();
-      continue;
-    }
-    let button = existing;
-    if (!button) {
-      button = document.createElement("button");
-      button.type = "button";
-      button.className = TOGGLE_CLASS;
-      button.dataset.userId = userId;
-      button.addEventListener("click", onToggleClick);
-      row.append(button);
-    }
-    updateToggleButton(button);
-  }
 }
 
 /**
@@ -197,7 +125,7 @@ function onKeyHideCursor() {
 }
 
 /**
- * Apply a changed cursor visibility flag and refresh the Players list toggle.
+ * Apply a changed cursor visibility flag.
  * @param {object} user - Updated user document.
  * @param {object} changes - Changed document data.
  * @returns {void}
@@ -206,11 +134,10 @@ function onUpdateUser(user, changes) {
   const flags = changes?.flags?.[MODULE_ID];
   if (!flags || !(FLAGS.hidden in flags)) return;
   applyUserCursorVisibility(user);
-  refreshPlayersList();
 }
 
 /**
- * Register the cursor toggle keybinding, the Players list toggle and the visibility hooks.
+ * Register the cursor toggle keybinding and the visibility hooks.
  * @returns {void}
  */
 export function registerCursorVisibility() {

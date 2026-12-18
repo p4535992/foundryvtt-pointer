@@ -3,7 +3,7 @@
  * @module
  */
 
-import { translationKey } from "./constants.js";
+import { MODULE_ID, translationKey } from "./constants.js";
 import { canToggleCursor, isCursorHidden, setCursorHidden } from "./cursor-visibility.js";
 import {
   canToggleFeature,
@@ -16,17 +16,14 @@ import {
 import { goToPlayer } from "./go-to-player.js";
 import { logger, reportError } from "./logger.js";
 import { openPullPlayers } from "./pull-players.js";
-import { isGoToPlayerEnabled, isHideCursorEnabled, isPullPlayersEnabled, isWhereIsMyTokenEnabled } from "./settings.js";
+import {
+  isGoToPlayerEnabled,
+  isHideCursorEnabled,
+  isPullPlayersEnabled,
+  isWhereIsMyTokenEnabled,
+  SETTING_KEYS,
+} from "./settings.js";
 import { whereIsMyToken } from "./where-is-my-token.js";
-
-/**
- * Read the scene identifier of a scene navigation or scene directory entry.
- * @param {HTMLElement} target - Entry the context menu was opened for.
- * @returns {string | null}
- */
-function sceneIdFrom(target) {
-  return target.dataset.sceneId ?? target.dataset.entryId ?? null;
-}
 
 /**
  * Read the user of a Players list entry.
@@ -59,6 +56,21 @@ function canToggleFeatureEntry(target, feature) {
 }
 
 /**
+ * Create a chooser entry with the initial destination supplied by the menu that opened it.
+ * @param {(target: HTMLElement) => string | undefined} getSceneId
+ * @returns {object}
+ */
+function pullPlayersOption(getSceneId) {
+  return {
+    label: translationKey("ContextMenu.PullPlayers"),
+    icon: "fa-solid fa-diamond-turn-right",
+    visible: (target) => game.user.isGM && isPullPlayersEnabled() && Boolean(getSceneId(target)),
+    onClick: (_event, target) =>
+      openPullPlayers(getSceneId(target), target.dataset.userId).catch((error) => reportError("Pull players", error)),
+  };
+}
+
+/**
  * Add the "Go To Player", "Where Is My Token", cursor visibility and feature entries to the Players
  * list context menu.
  * @param {unknown} _application - Application that owns the context menu.
@@ -66,7 +78,14 @@ function canToggleFeatureEntry(target, feature) {
  * @returns {void}
  */
 function addPlayerOptions(_application, options) {
-  options.push({
+  function add(entry) {
+    options.push({
+      ...entry,
+      visible: (target) => game.settings.get(MODULE_ID, SETTING_KEYS.showPlayerContextActions) && entry.visible(target),
+    });
+  }
+
+  add({
     label: translationKey("ContextMenu.GoToPlayer"),
     icon: "fa-solid fa-street-view",
     // Foundry builds the menu entries once, so the setting is read whenever the menu opens.
@@ -75,7 +94,8 @@ function addPlayerOptions(_application, options) {
       goToPlayer(target.dataset.userId).catch((error) => reportError("Go to player", error));
     },
   });
-  options.push({
+  add(pullPlayersOption(() => canvas.scene?.id ?? game.scenes.active?.id ?? game.scenes.contents?.[0]?.id));
+  add({
     label: translationKey("ContextMenu.WhereIsMyToken"),
     icon: "fa-solid fa-search-location",
     // Every user finds their own tokens, so the entry is limited to their own Players list entry.
@@ -84,17 +104,19 @@ function addPlayerOptions(_application, options) {
       whereIsMyToken().catch((error) => reportError("Where is my token", error));
     },
   });
-  options.push({
+  add({
     label: translationKey("ContextMenu.HideCursor"),
     icon: "fa-solid fa-eye-slash",
+    classes: "pointer-action-disable",
     visible: (target) => canToggleCursorEntry(target) && !isCursorHidden(game.users?.get?.(target.dataset.userId)),
     onClick: (_event, target) => {
       setCursorHidden(target.dataset.userId, true).catch((error) => reportError("Toggle cursor", error));
     },
   });
-  options.push({
+  add({
     label: translationKey("ContextMenu.ShowCursor"),
     icon: "fa-solid fa-eye",
+    classes: "pointer-action-enable",
     visible: (target) => canToggleCursorEntry(target) && isCursorHidden(game.users?.get?.(target.dataset.userId)),
     onClick: (_event, target) => {
       setCursorHidden(target.dataset.userId, false).catch((error) => reportError("Toggle cursor", error));
@@ -102,17 +124,19 @@ function addPlayerOptions(_application, options) {
   });
   for (const feature of FEATURE_LIST) {
     const meta = FEATURE_META[feature];
-    options.push({
+    add({
       label: translationKey(`ContextMenu.Disable${meta.key}`),
       icon: `fa-solid ${meta.icon}`,
+      classes: "pointer-action-disable",
       visible: (target) => canToggleFeatureEntry(target, feature) && isFeatureEnabled(feature, userFromTarget(target)),
       onClick: (_event, target) => {
         setFeatureDisabled(target.dataset.userId, feature, true).catch((error) => reportError("Toggle feature", error));
       },
     });
-    options.push({
+    add({
       label: translationKey(`ContextMenu.Enable${meta.key}`),
       icon: `fa-solid ${meta.icon}`,
+      classes: "pointer-action-enable",
       visible: (target) => canToggleFeatureEntry(target, feature) && !isFeatureEnabled(feature, userFromTarget(target)),
       onClick: (_event, target) => {
         setFeatureDisabled(target.dataset.userId, feature, false).catch((error) =>
@@ -124,30 +148,13 @@ function addPlayerOptions(_application, options) {
 }
 
 /**
- * Add the "Pull Players to Scene" entry to the scene context menus.
- * @param {unknown} _application - Application that owns the context menu.
- * @param {object[]} options - Mutable context menu entries.
- * @returns {void}
- */
-function addPullPlayersOption(_application, options) {
-  options.push({
-    label: translationKey("ContextMenu.PullPlayers"),
-    icon: "fa-solid fa-diamond-turn-right",
-    // Foundry builds the menu entries once, so the setting is read whenever the menu opens.
-    visible: (target) => game.user.isGM && isPullPlayersEnabled() && Boolean(sceneIdFrom(target)),
-    onClick: (_event, target) => {
-      const sceneId = sceneIdFrom(target);
-      if (sceneId) openPullPlayers(sceneId).catch((error) => reportError("Pull players", error));
-    },
-  });
-}
-
-/**
- * Register the context menu entries for the Players list and for scenes.
+ * Register context actions for the Players list, scene navigation and Scenes directory.
  * @returns {void}
  */
 export function registerContextMenus() {
   Hooks.on("getUserContextOptions", addPlayerOptions);
-  Hooks.on("getSceneContextOptions", addPullPlayersOption);
+  Hooks.on("getSceneContextOptions", (_application, options) => {
+    options.push(pullPlayersOption((target) => target.dataset.sceneId ?? target.dataset.entryId));
+  });
   logger.debug("Context menus registered");
 }

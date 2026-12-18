@@ -43,13 +43,17 @@
           "hint": "Tutti gli utenti riceveranno le tue impostazioni dei tasti e il ping e il puntatore selezionati. Questo non impedisce ai giocatori di modificare queste impostazioni in seguito!"
         }
       },
+      "ShowPlayerContextActions": {
+        "Name": "Mostra le azioni di Pointer nel menu contestuale dei giocatori",
+        "Hint": "Fai clic destro sul nome di un giocatore per accedere alle azioni del modulo su questo client."
+      },
       "GoToPlayer": {
         "Name": "Vai al giocatore",
         "Hint": "Aggiunge la voce \"Vai al giocatore\" al menu contestuale dell'elenco dei giocatori. Sposta la tua vista sulla scena e sul token dell'utente selezionato. Solo per il game master."
       },
       "PullPlayers": {
         "Name": "Trascina i giocatori nella scena",
-        "Hint": "Aggiunge la voce \"Trascina i giocatori nella scena\" ai menu contestuali delle scene. Trascina i giocatori selezionati in quella scena. Solo per il game master."
+        "Hint": "Il GM può fare clic destro su una scena nella barra di navigazione o nella directory Scene e scegliere quali giocatori connessi spostarvi. Dal menu di un giocatore viene proposta la scena visualizzata dal GM."
       },
       "WhereIsMyToken": {
         "Name": "Dov'è il mio token",
@@ -57,19 +61,19 @@
       },
       "HideCursor": {
         "Name": "Nascondi cursore",
-        "Hint": "Consente a ogni utente di nascondere il proprio cursore e il proprio righello agli altri client. Ogni utente lo attiva dall'elenco dei giocatori, dal menu contestuale o dalla scorciatoia; un ping mostra comunque il cursore mentre viene disegnato. Solo per il game master."
+        "Hint": "Consente a ogni utente di nascondere il proprio cursore e il proprio righello agli altri client. Ogni utente lo attiva dal menu contestuale dell'elenco giocatori o dalla scorciatoia; un ping mostra comunque il cursore mentre viene disegnato. Solo per il game master."
       },
       "Pointer": {
         "Name": "Abilita puntatore",
-        "Hint": "Consente a ogni utente di mostrare il puntatore mentre tiene premuto il suo comando. Ogni utente può disabilitarlo per sé dall'elenco dei giocatori, dal menu contestuale, dalla scorciatoia o dall'API; il game master può disabilitarlo per qualsiasi utente. Solo per il game master."
+        "Hint": "Consente a ogni utente di mostrare il puntatore mentre tiene premuto il suo comando. Ogni utente può disabilitarlo per sé dal menu contestuale dell'elenco giocatori, dalla scorciatoia o dall'API; il game master può disabilitarlo per qualsiasi utente. Solo per il game master."
       },
       "Ping": {
         "Name": "Abilita ping",
-        "Hint": "Consente a ogni utente di posizionare ping sul canvas. Ogni utente può disabilitarlo per sé dall'elenco dei giocatori, dal menu contestuale, dalla scorciatoia o dall'API; il game master può disabilitarlo per qualsiasi utente. Solo per il game master."
+        "Hint": "Consente a ogni utente di posizionare ping sul canvas. Ogni utente può disabilitarlo per sé dal menu contestuale dell'elenco giocatori, dalla scorciatoia o dall'API; il game master può disabilitarlo per qualsiasi utente. Solo per il game master."
       },
       "ForcePing": {
         "Name": "Abilita force ping",
-        "Hint": "Consente al game master di posizionare un ping che sposta la vista di tutti i giocatori su di esso. Un game master può disabilitarlo per sé o per un altro game master dall'elenco dei giocatori, dal menu contestuale, dalla scorciatoia o dall'API. Solo per il game master."
+        "Hint": "Consente al game master di posizionare un ping che sposta la vista di tutti i giocatori su di esso. Un game master può disabilitarlo per sé o per un altro game master dal menu contestuale dell'elenco giocatori, dalla scorciatoia o dall'API. Solo per il game master."
       },
       "PingPull": {
         "Name": "Sposta la camera sul force ping",
@@ -149,6 +153,19 @@
       "DisableForcePing": "Disabilita force ping",
       "EnableForcePing": "Abilita force ping"
     },
+    "ContextMenuHints": {
+      "GoToPlayer": "Sposta la tua visuale sulla scena e sul token del personaggio di questo giocatore.",
+      "PullPlayers": "Scegli una scena di destinazione e i giocatori da spostarvi.",
+      "WhereIsMyToken": "Apri una scena che contiene un token di tua proprietà.",
+      "HideCursor": "Nascondi agli altri giocatori il cursore e il righello di questo utente.",
+      "ShowCursor": "Mostra agli altri giocatori il cursore e il righello di questo utente.",
+      "DisablePointer": "Disattiva il puntatore condiviso di questo utente.",
+      "EnablePointer": "Consenti di nuovo a questo utente di mostrare il proprio puntatore.",
+      "DisablePing": "Impedisci a questo utente di inviare ping.",
+      "EnablePing": "Consenti di nuovo a questo utente di inviare ping.",
+      "DisableForcePing": "Impedisci ai ping forzati di questo GM di spostare la visuale dei giocatori.",
+      "EnableForcePing": "Consenti di nuovo a questo GM di spostare la visuale dei giocatori con un ping forzato."
+    },
     "PullPlayers": {
       "Title": "Trascina i giocatori in {scene}",
       "Prompt": "Scegli i giocatori da trascinare in questa scena.",
@@ -160,16 +177,6 @@
       "Scene": "Scena",
       "Submit": "Cambia scena",
       "None": "Nessuna scena contiene un token che possiedi."
-    },
-    "Players": {
-      "HideCursor": "Nascondi cursore",
-      "ShowCursor": "Mostra cursore",
-      "DisablePointer": "Disabilita puntatore",
-      "EnablePointer": "Abilita puntatore",
-      "DisablePing": "Disabilita ping",
-      "EnablePing": "Abilita ping",
-      "DisableForcePing": "Disabilita force ping",
-      "EnableForcePing": "Abilita force ping"
     },
     "Keybindings": {
       "Pointer": {

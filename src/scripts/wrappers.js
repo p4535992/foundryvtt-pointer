@@ -15,7 +15,7 @@ import { FEATURES, isFeatureEnabled } from "./feature-toggles.js";
 import { getLibWrapper } from "./lib/libwrapper-shim.js";
 import { logger } from "./logger.js";
 import { prefersReducedMotion } from "./motion.js";
-import { isPingPullEnabled } from "./settings.js";
+import { isPingPullEnabled, SETTING_KEYS } from "./settings.js";
 
 /**
  * Whether a ruler activity value asks the other clients to clear the ruler.
@@ -52,6 +52,32 @@ function drawPing(wrapped, user, position, data = {}) {
 
 // Add deliberate module integrations here. Each entry has { target, wrapper, type: "WRAPPER", options: {} }.
 const definitions = [
+  {
+    target: "foundry.applications.ux.ContextMenu.prototype._onRenderEntries",
+    /** Label the native player menu before Foundry measures and positions it. */
+    async wrapper(wrapped, menu, options) {
+      const result = await wrapped.call(this, menu, options);
+      const target = this.target;
+      if (!target?.matches?.("#players .player[data-user-id]")) return result;
+      if (!game.settings.get(MODULE_ID, SETTING_KEYS.showPlayerContextActions)) return result;
+      for (const { label, element } of this.menuItems) {
+        if (typeof label === "string" && label.startsWith(MODULE_ID + ".ContextMenu.") && menu.contains(element)) {
+          element.title = game.i18n.localize(label.replace(".ContextMenu.", ".ContextMenuHints."));
+        }
+      }
+      const user = game.users.get(target.dataset.userId);
+      if (user) {
+        const heading = menu.ownerDocument.createElement("h2");
+        heading.id = "pointer-context-player-name";
+        heading.textContent = user.name;
+        menu.before(heading);
+        menu.parentElement.setAttribute("aria-labelledby", heading.id);
+      }
+      return result;
+    },
+    type: "WRAPPER",
+    options: {},
+  },
   {
     target: "foundry.canvas.layers.ControlsLayer.prototype.handlePing",
     /**

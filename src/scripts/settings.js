@@ -14,6 +14,7 @@ import { registerResetMenu } from "./settings-reset.js";
 export const SETTING_KEYS = Object.freeze({
   debug: "debug",
   pingPull: "pingPull",
+  showPlayerContextActions: "showPlayerContextActions",
   collection: "collection",
   goToPlayer: "goToPlayer",
   pullPlayers: "pullPlayers",
@@ -103,6 +104,15 @@ export function registerSettings() {
   game.settings.register(MODULE_ID, SETTING_KEYS.pingPull, {
     name: translationKey("Settings.PingPull.Name"),
     hint: translationKey("Settings.PingPull.Hint"),
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: true,
+  });
+
+  game.settings.register(MODULE_ID, SETTING_KEYS.showPlayerContextActions, {
+    name: translationKey("Settings.ShowPlayerContextActions.Name"),
+    hint: translationKey("Settings.ShowPlayerContextActions.Hint"),
     scope: "client",
     config: true,
     type: Boolean,
@@ -224,7 +234,7 @@ export function isPingPullEnabled() {
 }
 
 /**
- * Read whether the game master's "Go To Player" menu entry is enabled.
+ * Read whether the game master's "Go To Player" action is enabled.
  * @returns {boolean}
  */
 export function isGoToPlayerEnabled() {
@@ -232,7 +242,7 @@ export function isGoToPlayerEnabled() {
 }
 
 /**
- * Read whether the game master's "Pull Players to Scene" menu entry is enabled.
+ * Read whether the game master's "Pull Players to Scene" action is enabled.
  * @returns {boolean}
  */
 export function isPullPlayersEnabled() {
@@ -240,7 +250,7 @@ export function isPullPlayersEnabled() {
 }
 
 /**
- * Read whether the "Where Is My Token" menu entry is enabled.
+ * Read whether the "Where Is My Token" action is enabled.
  * @returns {boolean}
  */
 export function isWhereIsMyTokenEnabled() {

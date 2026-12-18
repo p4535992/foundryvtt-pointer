@@ -179,9 +179,11 @@ class FakeElement {
   removeAttribute(name) {
     this.attributes.delete(name);
   }
-  append(child) {
-    child.parent = this;
-    this.children.push(child);
+  append(...children) {
+    for (const child of children) {
+      child.parent = this;
+      this.children.push(child);
+    }
   }
   remove() {
     const index = this.parent?.children.indexOf(this) ?? -1;
@@ -220,6 +222,12 @@ globalThis.CONFIG = { queries, Canvas: { pings: { styles: {} } } };
 globalThis.ui = { notifications: { info: (message) => notifications.push(message) } };
 globalThis.foundry = {
   applications: {
+    ux: {
+      ContextMenu: class {
+        /** Render the native menu entries before module decorations. */
+        async _onRenderEntries() {}
+      },
+    },
     api: {
       ApplicationV2: class {
         async _prepareContext() {
@@ -482,6 +490,7 @@ test("init registers settings, the design studio, the API and the query handlers
     "pingPull",
     "pointer",
     "pullPlayers",
+    "showPlayerContextActions",
     "whereIsMyToken",
   ]);
   assert.deepEqual(menus.map((entry) => entry.key).sort(), ["design-studio", "resetDefaults"]);
@@ -641,14 +650,18 @@ test("the pull players chooser lists active players and pre-selects those with a
   ];
   try {
     const context = await new PullPlayersApplication("scene-1")._prepareContext({});
-    assert.deepEqual(context.scene, { id: "scene-1", name: "Scene One", thumb: "scene.webp" });
+    assert.equal(context.sceneId, "scene-1");
+    assert.deepEqual(context.scenes, [{ id: "scene-1", name: "Scene One" }]);
     assert.deepEqual(context.users, [
       { id: "alice", name: "Alice", color: "#ff0000", checked: true },
       { id: "bob", name: "Bob", color: "#00ff00", checked: false },
     ]);
 
-    const missing = await new PullPlayersApplication("missing-scene")._prepareContext({});
-    assert.deepEqual(missing.scene, { id: "missing-scene", name: "", thumb: "" });
+    const selected = await new PullPlayersApplication("scene-1", "bob")._prepareContext({});
+    assert.deepEqual(
+      selected.users.filter((candidate) => candidate.checked).map((candidate) => candidate.id),
+      ["bob"],
+    );
   } finally {
     globalThis.game.users = previous.users;
     globalThis.game.scenes = previous.scenes;
@@ -663,8 +676,8 @@ test("the pull players chooser pulls only the checked players to the chosen scen
     ["scene-1", { id: "scene-1", name: "Scene One", thumb: "scene.webp", pullUsers: (ids) => pulled.push(ids) }],
   ]);
   try {
-    const formData = { object: { "users.alice": true, "users.bob": false } };
-    await PullPlayersApplication.onSubmit.call(new PullPlayersApplication("scene-1"), {}, {}, formData);
+    const formData = { object: { sceneId: "scene-1", "users.alice": true, "users.bob": false } };
+    await PullPlayersApplication.onSubmit.call(new PullPlayersApplication("different-scene"), {}, {}, formData);
     assert.deepEqual(pulled, [["alice"]]);
 
     await PullPlayersApplication.onSubmit.call(
@@ -1030,6 +1043,43 @@ test("a ping uses the duration of its design", async () => {
   }
 });
 
+test("the scene menus pass the clicked scene to the GM chooser", async () => {
+  const { game } = globalThis;
+  const options = [];
+  emitHook("getSceneContextOptions", null, options);
+  assert.deepEqual(
+    options.map((entry) => entry.label),
+    ["pointer.ContextMenu.PullPlayers"],
+  );
+  const [entry] = options;
+  const previous = { user: game.user, scenes: game.scenes, pull: game.settings.get(MODULE_ID, "pullPlayers") };
+  const lookup = [];
+  game.scenes = {
+    get: (id) => {
+      lookup.push(id);
+      return { id };
+    },
+  };
+  try {
+    for (const dataset of [{ sceneId: "from-navigation" }, { entryId: "from-directory" }]) {
+      assert.equal(entry.visible({ dataset }), true);
+      await entry.onClick({}, { dataset });
+    }
+    assert.deepEqual(lookup, ["from-navigation", "from-directory"]);
+    const target = { dataset: { sceneId: "from-navigation" } };
+    assert.equal(entry.visible({ dataset: {} }), false);
+    settingValues.set("pointer.pullPlayers", false);
+    assert.equal(entry.visible(target), false);
+    settingValues.set("pointer.pullPlayers", true);
+    game.user = remoteUser;
+    assert.equal(entry.visible(target), false);
+  } finally {
+    game.user = previous.user;
+    game.scenes = previous.scenes;
+    settingValues.set("pointer.pullPlayers", previous.pull);
+  }
+});
+
 test("the Players list menu exposes the where-is-my-token entry only for the current user", () => {
   const options = [];
   emitHook("getUserContextOptions", null, options);
@@ -1038,6 +1088,7 @@ test("the Players list menu exposes the where-is-my-token entry only for the cur
     options.map((entry) => entry.label),
     [
       "pointer.ContextMenu.GoToPlayer",
+      "pointer.ContextMenu.PullPlayers",
       "pointer.ContextMenu.WhereIsMyToken",
       "pointer.ContextMenu.HideCursor",
       "pointer.ContextMenu.ShowCursor",
@@ -1049,7 +1100,7 @@ test("the Players list menu exposes the where-is-my-token entry only for the cur
       "pointer.ContextMenu.EnableForcePing",
     ],
   );
-  const entry = options[1];
+  const entry = options.find((option) => option.label === "pointer.ContextMenu.WhereIsMyToken");
   assert.equal(entry.visible({ dataset: { userId: user.id } }), true);
 
   test("where is my token opens the only scene that holds an owned token", async () => {
@@ -1240,31 +1291,26 @@ test("a ping shows the cursor of a hidden sender while it is drawn", async () =>
   }
 });
 
-test("the Players list toggle hides the cursor of its user", async () => {
-  const { decoratePlayersList } = await import("../src/scripts/cursor-visibility.js");
-  const list = new FakeElement();
-  const ownRow = new FakeElement({ userId: user.id }, [".player[data-user-id]"]);
-  const remoteRow = new FakeElement({ userId: remoteUser.id }, [".player[data-user-id]"]);
-  list.append(ownRow);
-  list.append(remoteRow);
-  users.set(remoteUser.id, remoteUser);
+test("the Players list context menu hides and shows its user's cursor", async () => {
+  const options = [];
+  emitHook("getUserContextOptions", null, options);
+  const target = { dataset: { userId: user.id } };
+  const hide = options.find((item) => item.label === "pointer.ContextMenu.HideCursor");
+  const show = options.find((item) => item.label === "pointer.ContextMenu.ShowCursor");
   try {
-    decoratePlayersList(list);
-    const ownButton = ownRow.querySelector(".pointer-cursor-toggle");
-    assert.equal(ownButton.getAttribute("aria-pressed"), "false");
-    assert.equal(ownButton.dataset.tooltip, "pointer.Players.HideCursor");
-    assert.equal(remoteRow.querySelector(".pointer-cursor-toggle").getAttribute("aria-pressed"), "false");
-
-    ownButton.dispatch("click", { currentTarget: ownButton, preventDefault() {}, stopPropagation() {} });
+    assert.equal(hide.classes, "pointer-action-disable");
+    assert.equal(show.classes, "pointer-action-enable");
+    assert.equal(hide.visible(target), true);
+    assert.equal(show.visible(target), false);
+    hide.onClick({}, target);
     await new Promise((resolve) => setTimeout(resolve, 0));
     assert.equal(readFlag(user.id, MODULE_ID, "hidden"), true);
-
-    decoratePlayersList(list);
-    assert.equal(ownRow.querySelectorAll(".pointer-cursor-toggle").length, 1);
-    assert.equal(ownRow.querySelector(".pointer-cursor-toggle").getAttribute("aria-pressed"), "true");
-    assert.equal(ownRow.querySelector(".pointer-cursor-toggle").dataset.tooltip, "pointer.Players.ShowCursor");
+    assert.equal(hide.visible(target), false);
+    assert.equal(show.visible(target), true);
+    show.onClick({}, target);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(readFlag(user.id, MODULE_ID, "hidden"), false);
   } finally {
-    users.delete(remoteUser.id);
     userFlags.delete(`${user.id}.${MODULE_ID}.hidden`);
   }
 });
@@ -1465,50 +1511,52 @@ test("a user can disable a feature for themselves and the game master for any us
   }
 });
 
-test("the Players list feature toggles disable a feature of their user", async () => {
-  const { decorateFeatureToggles } = await import("../src/scripts/feature-toggles.js");
-  const list = new FakeElement();
-  const ownRow = new FakeElement({ userId: user.id }, [".player[data-user-id]"]);
-  const remoteRow = new FakeElement({ userId: remoteUser.id }, [".player[data-user-id]"]);
-  list.append(ownRow);
-  list.append(remoteRow);
-  users.set(remoteUser.id, remoteUser);
+test("hiding the module actions preserves Foundry's own context menu entries", () => {
+  const native = { label: "Native action", visible: () => true };
+  const options = [native];
+  const target = { dataset: { userId: user.id } };
+  const preference = registered.find((entry) => entry.key === "showPlayerContextActions");
+  assert.equal(preference.options.scope, "client");
+  assert.equal(preference.options.default, true);
+  emitHook("getUserContextOptions", null, options);
   try {
-    decorateFeatureToggles(list);
+    settingValues.set("pointer.showPlayerContextActions", false);
     assert.deepEqual(
-      ownRow.querySelectorAll(".pointer-feature-toggle").map((button) => button.dataset.feature),
-      ["pointer", "ping", "forcePing"],
+      options.filter((item) => item.visible(target)),
+      [native],
     );
-    // Force ping belongs to the game master, so a player entry shows only pointer and ping.
-    assert.deepEqual(
-      remoteRow.querySelectorAll(".pointer-feature-toggle").map((button) => button.dataset.feature),
-      ["pointer", "ping"],
-    );
-    const pointerButton = remoteRow
-      .querySelectorAll(".pointer-feature-toggle")
-      .find((button) => button.dataset.feature === "pointer");
-    assert.equal(pointerButton.getAttribute("aria-pressed"), "false");
-    assert.equal(pointerButton.dataset.tooltip, "pointer.Players.DisablePointer");
-
-    pointerButton.dispatch("click", { currentTarget: pointerButton, preventDefault() {}, stopPropagation() {} });
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    assert.deepEqual(readFlag(remoteUser.id, MODULE_ID, "disabled"), ["pointer"]);
-
-    decorateFeatureToggles(list);
-    assert.equal(pointerButton.getAttribute("aria-pressed"), "true");
-    assert.equal(pointerButton.dataset.tooltip, "pointer.Players.EnablePointer");
-
-    // Switching the world setting off removes the toggle of that feature.
-    settingValues.set(`${MODULE_ID}.pointer`, false);
-    decorateFeatureToggles(list);
-    assert.equal(
-      remoteRow.querySelectorAll(".pointer-feature-toggle").some((button) => button.dataset.feature === "pointer"),
-      false,
-    );
+    settingValues.set("pointer.showPlayerContextActions", true);
+    assert.ok(options.filter((item) => item.visible(target)).length > 1);
+    assert.ok(options.slice(1).every((item) => item.icon && item.label));
+    const list = new FakeElement();
+    const row = new FakeElement({ userId: user.id }, [".player[data-user-id]"]);
+    list.append(row);
+    emitHook("renderPlayers", { element: list });
+    assert.equal(row.children.length, 0);
   } finally {
-    settingValues.set(`${MODULE_ID}.pointer`, true);
+    settingValues.set("pointer.showPlayerContextActions", true);
+  }
+});
+
+test("a player sees only their own supported actions in the context menu", () => {
+  const options = [];
+  emitHook("getUserContextOptions", null, options);
+  const previous = globalThis.game.user;
+  users.set(remoteUser.id, remoteUser);
+  globalThis.game.user = remoteUser;
+  try {
+    const visibleLabels = (userId) =>
+      options.filter((item) => item.visible({ dataset: { userId } })).map((item) => item.label);
+    assert.deepEqual(visibleLabels(remoteUser.id), [
+      "pointer.ContextMenu.WhereIsMyToken",
+      "pointer.ContextMenu.HideCursor",
+      "pointer.ContextMenu.DisablePointer",
+      "pointer.ContextMenu.DisablePing",
+    ]);
+    assert.deepEqual(visibleLabels(user.id), []);
+  } finally {
+    globalThis.game.user = previous;
     users.delete(remoteUser.id);
-    userFlags.delete(`${remoteUser.id}.${MODULE_ID}.disabled`);
   }
 });
 
@@ -1660,6 +1708,8 @@ test("the Players list menu toggles the features of the entry", async () => {
     const disablePointer = options.find((entry) => entry.label === "pointer.ContextMenu.DisablePointer");
     const enablePointer = options.find((entry) => entry.label === "pointer.ContextMenu.EnablePointer");
     const disableForcePing = options.find((entry) => entry.label === "pointer.ContextMenu.DisableForcePing");
+    assert.equal(disablePointer.classes, "pointer-action-disable");
+    assert.equal(enablePointer.classes, "pointer-action-enable");
     assert.equal(disablePointer.visible({ dataset: { userId: user.id } }), true);
     assert.equal(enablePointer.visible({ dataset: { userId: user.id } }), false);
     // Force ping belongs to the game master, so a player entry exposes no force ping entry.

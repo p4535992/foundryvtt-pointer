@@ -43,13 +43,17 @@
           "hint": "All users will get your hotkey settings as well as your selected ping and pointer. This will not stop your players from changing these settings afterwards!"
         }
       },
+      "ShowPlayerContextActions": {
+        "Name": "Show Pointer actions in the player context menu",
+        "Hint": "Right-click a player name to access the module’s actions on this client."
+      },
       "GoToPlayer": {
         "Name": "Go to player",
         "Hint": "Adds a \"Go To Player\" entry to the Players list context menu. It moves your view to the scene and token of the selected user. Game master only."
       },
       "PullPlayers": {
         "Name": "Pull players to scene",
-        "Hint": "Adds a \"Pull Players to Scene\" entry to scene context menus. It pulls the selected players to that scene. Game master only."
+        "Hint": "The GM can right-click a scene in navigation or the Scenes directory to choose which connected players to pull there. Right-clicking a player starts with the GM’s current scene."
       },
       "WhereIsMyToken": {
         "Name": "Where is my token",
@@ -57,19 +61,19 @@
       },
       "HideCursor": {
         "Name": "Hide cursor",
-        "Hint": "Lets every user hide their own cursor and ruler from the other clients. Each user toggles it from the Players list, the context menu or the keybinding; a ping still shows the cursor while it is drawn. Game master only to change."
+        "Hint": "Lets every user hide their own cursor and ruler from the other clients. Each user toggles it from the Players list context menu or the keybinding; a ping still shows the cursor while it is drawn. Game master only to change."
       },
       "Pointer": {
         "Name": "Enable pointer",
-        "Hint": "Lets every user show the pointer while its control is held. Each user can disable it for themselves from the Players list, the context menu, the keybinding or the API; the game master can disable it for any user. Game master only to change."
+        "Hint": "Lets every user show the pointer while its control is held. Each user can disable it for themselves from the Players list context menu, the keybinding or the API; the game master can disable it for any user. Game master only to change."
       },
       "Ping": {
         "Name": "Enable ping",
-        "Hint": "Lets every user place pings on the canvas. Each user can disable it for themselves from the Players list, the context menu, the keybinding or the API; the game master can disable it for any user. Game master only to change."
+        "Hint": "Lets every user place pings on the canvas. Each user can disable it for themselves from the Players list context menu, the keybinding or the API; the game master can disable it for any user. Game master only to change."
       },
       "ForcePing": {
         "Name": "Enable force ping",
-        "Hint": "Lets the game master place a ping that moves every player's view to it. A game master can disable it for themselves or for another game master from the Players list, the context menu, the keybinding or the API. Game master only to change."
+        "Hint": "Lets the game master place a ping that moves every player's view to it. A game master can disable it for themselves or for another game master from the Players list context menu, the keybinding or the API. Game master only to change."
       },
       "PingPull": {
         "Name": "Move camera on force ping",
@@ -149,6 +153,19 @@
       "DisableForcePing": "Disable Force Ping",
       "EnableForcePing": "Enable Force Ping"
     },
+    "ContextMenuHints": {
+      "GoToPlayer": "Move your view to this player's scene and character token.",
+      "PullPlayers": "Choose a destination scene and the players to move there.",
+      "WhereIsMyToken": "Open a scene containing a token you own.",
+      "HideCursor": "Hide this user's cursor and ruler from the other players.",
+      "ShowCursor": "Show this user's cursor and ruler to the other players.",
+      "DisablePointer": "Turn off this user's shared pointer.",
+      "EnablePointer": "Let this user show their pointer again.",
+      "DisablePing": "Prevent this user from placing pings.",
+      "EnablePing": "Let this user place pings again.",
+      "DisableForcePing": "Prevent this GM's force pings from moving players' views.",
+      "EnableForcePing": "Let this GM use force pings to move players' views again."
+    },
     "PullPlayers": {
       "Title": "Pull Players to {scene}",
       "Prompt": "Choose the players to pull to this scene.",
@@ -160,16 +177,6 @@
       "Scene": "Scene",
       "Submit": "Change Scene",
       "None": "No scene contains a token you own."
-    },
-    "Players": {
-      "HideCursor": "Hide cursor",
-      "ShowCursor": "Show cursor",
-      "DisablePointer": "Disable pointer",
-      "EnablePointer": "Enable pointer",
-      "DisablePing": "Disable ping",
-      "EnablePing": "Enable ping",
-      "DisableForcePing": "Disable force ping",
-      "EnableForcePing": "Enable force ping"
     },
     "Keybindings": {
       "Pointer": {

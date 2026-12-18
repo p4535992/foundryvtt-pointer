@@ -43,13 +43,17 @@
           "hint": "A todos los usuarios se les configurarán tus ajustes tanto de teclas como de puntero y notificación. ¡Esto no impedirá que los jugadores puedan después vover a cambiar los ajustes!"
         }
       },
+      "ShowPlayerContextActions": {
+        "Name": "Mostrar las acciones de Pointer en el menú contextual de jugadores",
+        "Hint": "Haz clic derecho en el nombre de un jugador para acceder a las acciones del módulo en este cliente."
+      },
       "GoToPlayer": {
         "Name": "Ir al jugador",
         "Hint": "Añade la entrada \"Ir al jugador\" al menú contextual de la lista de jugadores. Mueve tu vista a la escena y al token del usuario seleccionado. Solo para el director de juego."
       },
       "PullPlayers": {
         "Name": "Traer jugadores a la escena",
-        "Hint": "Añade la entrada \"Traer jugadores a la escena\" a los menús contextuales de las escenas. Trae los jugadores seleccionados a esa escena. Solo para el director de juego."
+        "Hint": "El DJ puede hacer clic derecho en una escena de la navegación o del directorio de escenas y elegir qué jugadores conectados llevará allí. Desde el menú de un jugador se propone la escena que está viendo el DJ."
       },
       "WhereIsMyToken": {
         "Name": "¿Dónde está mi token?",
@@ -57,19 +61,19 @@
       },
       "HideCursor": {
         "Name": "Ocultar cursor",
-        "Hint": "Permite a cada usuario ocultar su propio cursor y su regla a los demás clientes. Cada usuario lo activa desde la lista de jugadores, el menú contextual o la tecla de acceso rápido; una notificación sigue mostrando el cursor mientras se dibuja. Solo para el director de juego."
+        "Hint": "Permite a cada usuario ocultar su propio cursor y su regla a los demás clientes. Cada usuario lo activa desde el menú contextual de la lista de jugadores o la tecla de acceso rápido; una notificación sigue mostrando el cursor mientras se dibuja. Solo para el director de juego."
       },
       "Pointer": {
         "Name": "Activar puntero",
-        "Hint": "Permite a cada usuario mostrar el puntero mientras mantiene pulsado su control. Cada usuario puede desactivarlo para sí mismo desde la lista de jugadores, el menú contextual, la tecla de acceso rápido o la API; el director de juego puede desactivarlo para cualquier usuario. Solo para el director de juego."
+        "Hint": "Permite a cada usuario mostrar el puntero mientras mantiene pulsado su control. Cada usuario puede desactivarlo para sí mismo desde el menú contextual de la lista de jugadores, la tecla de acceso rápido o la API; el director de juego puede desactivarlo para cualquier usuario. Solo para el director de juego."
       },
       "Ping": {
         "Name": "Activar notificación",
-        "Hint": "Permite a cada usuario colocar notificaciones en el lienzo. Cada usuario puede desactivarlo para sí mismo desde la lista de jugadores, el menú contextual, la tecla de acceso rápido o la API; el director de juego puede desactivarlo para cualquier usuario. Solo para el director de juego."
+        "Hint": "Permite a cada usuario colocar notificaciones en el lienzo. Cada usuario puede desactivarlo para sí mismo desde el menú contextual de la lista de jugadores, la tecla de acceso rápido o la API; el director de juego puede desactivarlo para cualquier usuario. Solo para el director de juego."
       },
       "ForcePing": {
         "Name": "Activar notificación forzada",
-        "Hint": "Permite al director de juego colocar una notificación que mueve la vista de todos los jugadores hasta ella. Un director de juego puede desactivarla para sí mismo o para otro director de juego desde la lista de jugadores, el menú contextual, la tecla de acceso rápido o la API. Solo para el director de juego."
+        "Hint": "Permite al director de juego colocar una notificación que mueve la vista de todos los jugadores hasta ella. Un director de juego puede desactivarla para sí mismo o para otro director de juego desde el menú contextual de la lista de jugadores, la tecla de acceso rápido o la API. Solo para el director de juego."
       },
       "PingPull": {
         "Name": "Mover la cámara con el force ping",
@@ -149,6 +153,19 @@
       "DisableForcePing": "Desactivar notificación forzada",
       "EnableForcePing": "Activar notificación forzada"
     },
+    "ContextMenuHints": {
+      "GoToPlayer": "Lleva tu vista a la escena y a la ficha del personaje de este jugador.",
+      "PullPlayers": "Elige la escena de destino y los jugadores que quieres llevar allí.",
+      "WhereIsMyToken": "Abre una escena que contenga una ficha de tu propiedad.",
+      "HideCursor": "Oculta el cursor y la regla de este usuario a los demás jugadores.",
+      "ShowCursor": "Muestra el cursor y la regla de este usuario a los demás jugadores.",
+      "DisablePointer": "Desactiva el puntero compartido de este usuario.",
+      "EnablePointer": "Permite que este usuario vuelva a mostrar su puntero.",
+      "DisablePing": "Impide que este usuario envíe señales.",
+      "EnablePing": "Permite que este usuario vuelva a enviar señales.",
+      "DisableForcePing": "Impide que las señales forzadas de este DJ muevan la vista de los jugadores.",
+      "EnableForcePing": "Permite que este DJ vuelva a mover la vista de los jugadores con señales forzadas."
+    },
     "PullPlayers": {
       "Title": "Traer jugadores a {scene}",
       "Prompt": "Elige los jugadores que quieres traer a esta escena.",
@@ -160,16 +177,6 @@
       "Scene": "Escena",
       "Submit": "Cambiar de escena",
       "None": "Ninguna escena contiene un token tuyo."
-    },
-    "Players": {
-      "HideCursor": "Ocultar cursor",
-      "ShowCursor": "Mostrar cursor",
-      "DisablePointer": "Desactivar puntero",
-      "EnablePointer": "Activar puntero",
-      "DisablePing": "Desactivar notificación",
-      "EnablePing": "Activar notificación",
-      "DisableForcePing": "Desactivar notificación forzada",
-      "EnableForcePing": "Activar notificación forzada"
     },
     "Keybindings": {
       "Pointer": {
