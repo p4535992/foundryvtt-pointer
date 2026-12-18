@@ -4,7 +4,7 @@ This module follows the JavaScript and Vite module template conventions. The tem
 
 ## Module identity
 
-Only three authored files need manual identity changes:
+Keep the module identity consistent across the following files.
 
 | File                       | Required identity values                                                                                        |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -14,7 +14,7 @@ Only three authored files need manual identity changes:
 
 Keep versions as strict unprefixed SemVer, such as `14.0.0` or `14.0.1-rc.1`. Runtime code imports the constants; build and source checks validate their equality with the JSON metadata. Derived paths, query names, and localization keys must not introduce another hard-coded module identity.
 
-`npm run rename-module` updates those three files and the generated lockfile root metadata. It supports `--id`, `--title`, `--version`, `--description`, `--repository`, and `--dry-run`. It does not rewrite unrelated source or historical documentation. When editing by hand, regenerate `package-lock.json` after changing package metadata.
+Use the manifest ID `pointer` as the root key of each file in `src/lang/`. Refresh `package-lock.json` after changing package metadata.
 
 Source translation JSON is rooted under the module ID (`pointer`). `build/identity.js` validates that root for builds, watch synchronization, and hot responses and re-emits the same structure. Translation text remains authored text. Sass receives `$module-id` from Vite; the source selector `.#{$module-id}` scopes the module styles. Neither mechanism requires renaming templates or application classes.
 

@@ -1,5 +1,5 @@
 /**
- * Validate and transform the authored module identity.
+ * Validate the authored module identity and translation keys.
  * @module
  */
 
@@ -67,13 +67,13 @@ export async function validateProjectIdentity({ projectRoot = PROJECT_ROOT } = {
 }
 
 /**
- * Validate that a language source is rooted under its module ID and return UTF-8 bytes.
+ * Read and validate a translation file without changing the source.
  * @param {Buffer} bytes
  * @param {{moduleId: string, filename?: string}} options
- * @returns {Buffer}
+ * @returns {Record<string, unknown>}
  */
-export function renderLanguageSource(bytes, { moduleId, filename = "Language source" }) {
-  requireIdentity(/^[a-z][a-z0-9-]*$/u.test(moduleId), "A valid module ID is required to render translations.");
+export function parseLanguageSource(bytes, { moduleId, filename = "Language source" }) {
+  requireIdentity(/^[a-z][a-z0-9-]*$/u.test(moduleId), "A valid module ID is required to validate translations.");
   const translations = JSON.parse(bytes.toString("utf8"));
   requireIdentity(
     translations &&
@@ -88,5 +88,5 @@ export function renderLanguageSource(bytes, { moduleId, filename = "Language sou
     contents && typeof contents === "object" && !Array.isArray(contents),
     `${filename} ${moduleId} must be an object.`,
   );
-  return Buffer.from(`${JSON.stringify({ [moduleId]: contents }, null, 2)}\n`);
+  return translations;
 }
