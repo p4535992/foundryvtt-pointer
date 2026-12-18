@@ -4,23 +4,30 @@ Notable changes to this module are recorded here. Entries are curated by maintai
 
 ## [Unreleased]
 
-## [14.1.1] - 2026-12-18
+## [14.1.2] - 2026-12-18
 
 ### Added
 
-- Right-click your name in the Players list to hide or show your cursor and ruler, or to enable or disable your pointer and ping. GMs can manage these settings for other users and toggle force ping on GM entries. Each feature has its own world setting.
-- Use `Alt + C` to toggle cursor visibility. Pointer, ping and force ping each have an assignable toggle keybinding. Macros can use `hideCursor`, `showCursor`, `toggleCursor`, `disableFeature`, `enableFeature` and `toggleFeature`.
-- Drag a connected player onto a scene in navigation or the Scenes directory to move them there as GM. Players can drag their own name to switch their view to a scene they can access.
-- The Players list context menu shows the selected user's name and localized action tooltips. **Hide Cursor** and **Disable** actions have red icons. After using one, reopen the menu for the green **Show Cursor** or **Enable** action. A client setting hides the module's entries and heading.
+- GMs can open **Pull Players to Scene** from the Players list. Right-clicking another connected user preselects that player and the scene the GM is viewing. Only checked users move.
+- The Players list context menu shows the selected user's name, localized tooltips and color-coded actions. Turn off **Show Pointer actions in the player context menu** to hide the module's entries and heading.
 
 ### Changed
 
-- GMs can also open **Pull Players to Scene** from the Players list. Right-clicking another connected user preselects that user and the GM's viewed scene. Opening the chooser from scene navigation or the Scenes directory preselects the clicked scene. Only checked users are moved.
+- Use the Players list context menu in place of the inline buttons to control cursor visibility, pointers and pings. GMs can toggle force ping on GM entries. Existing keybindings and macros still work.
+- Opening **Pull Players to Scene** from scene navigation or the Scenes directory preselects the scene you clicked.
 - The build validates translations and preserves the source language files byte for byte.
 
 ### Removed
 
 - Removed the module renaming tool from the development scripts.
+
+## [14.1.1] - 2026-12-17
+
+### Added
+
+- Every user can hide their own cursor and ruler from the other clients: the world setting **Hide cursor** (enabled by default) enables the toggle button on the Players list entries, the **Hide Cursor** and **Show Cursor** Players list context menu entries, the **Hide or show your cursor** keybinding (`Alt + C` by default) and the `hideCursor`, `showCursor` and `toggleCursor` API methods. The game master can hide the cursor of any user, and a ping still shows the cursor while it is drawn.
+- Every user can disable the pointer, ping and force ping features for themselves, and the game master for any user: the world settings **Enable pointer**, **Enable ping** and **Enable force ping** (enabled by default) enable the feature toggle buttons on the Players list entries, the **Disable**/**Enable Pointer**, **Disable**/**Enable Ping** and **Disable**/**Enable Force Ping** Players list context menu entries, the **Disable or enable your pointer**, **Disable or enable your ping** and **Disable or enable your force ping** keybindings and the `disableFeature`, `enableFeature` and `toggleFeature` API methods. A disabled pointer is hidden on every client, a disabled ping is dropped, and a disabled force ping draws its ping without moving any camera.
+- A player dragged from the Players list onto a scene in the scene navigation or the scene directory: the game master pulls that player to the scene, and a player switches their own view to it.
 
 ### Fixed
 

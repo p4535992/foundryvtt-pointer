@@ -8,7 +8,7 @@ export const MODULE_ID = "pointer";
 /** Display name used in application windows. */
 export const MODULE_TITLE = "PnP - Pointer and Pings!";
 /** Source version validated against the manifest. */
-export const MODULE_VERSION = "14.1.1";
+export const MODULE_VERSION = "14.1.2";
 /** Base path for resources served by this module. */
 export const MODULE_PATH = `modules/${MODULE_ID}`;
 

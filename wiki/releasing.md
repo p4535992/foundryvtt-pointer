@@ -63,15 +63,15 @@ A prerelease such as 14.0.1-rc.1 uses its own attached manifest URL as the `mani
 
 ## Create a stable release
 
-1. Commit the intended module changes and a nonempty, dated CHANGELOG.md section for the chosen stable version, such as `[14.1.1]`.
-2. Open **Actions → Create Release → Run workflow**, select the source branch, choose `stable`, and enter `14.1.1` in the required `version` field (without a `v`).
+1. Commit the intended module changes and a nonempty, dated CHANGELOG.md section for the chosen stable version, such as `[14.1.2]`.
+2. Open **Actions → Create Release → Run workflow**, select the source branch, choose `stable`, and enter `14.1.2` in the required `version` field (without a `v`).
 3. Run the workflow. It validates the requested version and selected commit, runs the project checks, builds in isolated staging, verifies the archive, creates the exact tag, uploads both release assets, and publishes the completed release last.
 
 The stable channel rejects prerelease suffixes and rejects publishing a version older than or equal to the latest stable release.
 
 ## Create a prerelease
 
-Open the same **Actions → Create Release → Run workflow** screen, choose `prerelease`, and enter a full version with a suffix such as `14.1.1-rc.1` or `14.1.1-beta.2`. Commit a matching dated CHANGELOG.md entry first. The workflow rejects versions without a prerelease suffix or with a leading `v`.
+Open the same **Actions → Create Release → Run workflow** screen, choose `prerelease`, and enter a full version with a suffix such as `14.1.2-rc.1` or `14.1.2-beta.2`. Commit a matching dated CHANGELOG.md entry first. The workflow rejects versions without a prerelease suffix or with a leading `v`.
 
 The prerelease is tagged and published with GitHub's prerelease flag, and its manifest remains pinned to its own tag. It does not replace the latest stable release. Share the attached module.json URL with testers.
 

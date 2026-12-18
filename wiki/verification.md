@@ -178,7 +178,7 @@ The initial Node tests did not exercise the Players list in a browser, the point
 
 Before setting `compatibility.verified` for a release of this layout, complete the remaining [runtime smoke tests](runtime.md#runtime-smoke-test) on the target build and record the exact build, the system and version, and the client roles used.
 
-### 14.1.1 player and scene context menus
+### Player and scene context menus for 14.1.2 (pre-release)
 
 On 2026-12-18, Gamemaster and Lab Player used separate browser sessions in a D&D 5e 6.1.2 world on Foundry VTT 14.371. The GM opened the Players list menu on both names. Lab Player used their own menu to hide and show their cursor and to disable and enable their pointer. Reopening the menu showed the opposite action and icon colour. Turning off the client setting hid the module's entries and heading.
 
