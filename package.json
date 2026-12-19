@@ -1,6 +1,6 @@
 {
   "name": "pointer",
-  "version": "14.1.2",
+  "version": "14.1.3",
   "description": "Gives all players the option to show a customizable cursor on demand, as well as ping any location with a custom ping.",
   "private": true,
   "type": "module",
